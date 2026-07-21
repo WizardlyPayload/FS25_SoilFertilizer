@@ -200,8 +200,8 @@
     <e k="sf_hud_estYield" v="Odh. výnos" eh="32a4135e" />
     <e k="sf_hud_optimal" v="Optimální" eh="cb61fef1" />
     <e k="sf_hud_post_harvest" v="Po sklizni · Hnojit" eh="634de6fe" />
-    <e k="sf_hud_hint_edit" v="Táhnout: přesunout   Roh: změnit velikost   Pravé tlačítko/Shift+H: hotovo" eh="c3f1820c" />
-    <e k="sf_hud_hint_normal" v="Shift+H: přesunout/změnit velikost" eh="f1d565b1" />
+    <e k="sf_hud_hint_edit" v="Táhnout: přesunout   Roh: změnit velikost   Pravé tlačítko/Shift+Num*: hotovo" eh="c3f1820c" />
+    <e k="sf_hud_hint_normal" v="Shift+Num*: přesunout/změnit velikost" eh="f1d565b1" />
     <e k="sf_incompatibility_pf_title" v="Zjištěna nekompatibilita" eh="89dbfc90" />
     <e k="sf_incompatibility_pf_text" v="Soil &amp; Fertilizer byl pro tuto uloženou hru vypnut, protože je aktivní Precision Farming. Oba módy spravují živiny v půdě a nemohou běžet současně. Tento mód není nutné mazat. Chcete-li místo toho používat Soil &amp; Fertilizer, jednoduše vypněte Precision Farming pro tuto uloženou hru na obrazovce výběru módů." eh="91dbcf1b" />
 
@@ -796,7 +796,7 @@
         <!-- HUD LAYOUT DRAG BUTTON -->
     <e k="sf_independent_panels_short" v="Volné rozvržení panelů" eh="704a20a4" />
     <e k="sf_independent_panels_long" v="Umožnit nezávislé umístění panelů chytrých systémů v režimu úprav" eh="de43cebd" />
-    <e k="sf_desc_independentPanels" v="Přetáhněte každý panel volně pomocí režimu úprav Shift+H. Sbalte panely tlačítkem − v záhlaví." eh="7c60edfc" />        <e k="sf_guide_sub_1" v="[EN] Overview - What this mod tracks and why it matters" eh="69091cec" />
+    <e k="sf_desc_independentPanels" v="Přetáhněte každý panel volně pomocí režimu úprav Shift+Num*. Sbalte panely tlačítkem − v záhlaví." eh="7c60edfc" />        <e k="sf_guide_sub_1" v="[EN] Overview - What this mod tracks and why it matters" eh="69091cec" />
     <e k="sf_guide_sub_2" v="[EN] HUD Guide - Reading the nutrient bars and on-screen indicators" eh="da09523b" />
     <e k="sf_guide_sub_3" v="[EN] Workflow - Your daily and seasonal soil management routine" eh="438cd61b" />
     <e k="sf_guide_sub_4" v="[EN] Products - What each fertilizer affects and when to use it" eh="ab1d5b05" />
@@ -842,7 +842,7 @@
     <e k="sf_guide_p1_39" v="[EN]   Key: Toggle Variable Rate (Alt+7). Admin on." eh="3a71a237" />
     <e k="sf_guide_p1_40" v="KLÁVESOVÉ ZKRATKY" eh="07a9ae0d" />
     <e k="sf_guide_p1_41" v="[EN] Most keys ship unbound. Four have defaults:" eh="d2a44aaa" />
-    <e k="sf_guide_p1_42" v="[EN] HUD Drag = Shift+H, Variable Rate = Alt+7," eh="4dde87a3" />
+    <e k="sf_guide_p1_42" v="[EN] HUD Drag = Shift+Num*, Variable Rate = Alt+7," eh="4dde87a3" />
     <e k="sf_guide_p1_43" v="[EN] Scout = Shift+K, Treatment = Shift+T." eh="74a97e3a" />
     <e k="sf_guide_p1_44" v="[EN] Rebind any of them in Options &gt; Controls &gt; Mods." eh="a800a99e" />
     <e k="sf_guide_p2_01" v="ŽIVINOVÉ PRUHY" eh="ad76f0e9" />
@@ -888,7 +888,7 @@
     <e k="sf_guide_p2_41" v="Chytrý senzor / Vidět &amp; Postřiknout / Variabilní dávka." eh="c55d00f9" />
     <e k="sf_guide_p2_42" v="Aktivujte každý přes Správce &gt; Chytré systémy v Nastavení." eh="1148de7e" />
     <e k="sf_guide_p2_43" v="VOLNÉ ROZVRŽENÍ PANELŮ" eh="49225d9e" />
-    <e k="sf_guide_p2_44" v="Aktivujte v Nastavení &gt; Zobrazení. Použijte Shift+H pro tažení." eh="d0d2147c" />
+    <e k="sf_guide_p2_44" v="Aktivujte v Nastavení &gt; Zobrazení. Použijte Shift+Num* pro tažení." eh="d0d2147c" />
     <e k="sf_guide_p2_45" v="Stisknutím [-] v záhlaví panelu ho sbalte." eh="44f81359" />
     <e k="sf_guide_p3_01" v="ZEMĚDĚLSKÝ CYKLUS" eh="168fa544" />
     <e k="sf_guide_p3_02" v="VYČERPÁNÍ  Sklizeň odstraňuje N/P/K z půdy." eh="cc585bcd" />
@@ -989,7 +989,7 @@
     <e k="sf_guide_p5_06" v="KDE PŘIŘADÍM KLÁVESOVÉ ZKRATKY?" eh="0717d029" />
     <e k="sf_guide_p5_07" v="Možnosti &gt; Ovládání &gt; Mody" eh="7cf00a23" />
     <e k="sf_guide_p5_08" v="[EN] Most SF_ keys ship unbound. Four have defaults:" eh="aa3dd3e1" />
-    <e k="sf_guide_p5_09" v="[EN] HUD Drag Shift+H, Variable Rate Alt+7, Scout" eh="3f2f823e" />
+    <e k="sf_guide_p5_09" v="[EN] HUD Drag Shift+Num*, Variable Rate Alt+7, Scout" eh="3f2f823e" />
     <e k="sf_guide_p5_10" v="[EN] Shift+K, Treatment Shift+T. Rebind them in Mods." eh="28bfb301" />
     <e k="sf_guide_p5_11" v="PROČ MÁ DUSÍK POKLESL PO DEŠTI?" eh="114dc15a" />
     <e k="sf_guide_p5_12" v="Vydatný déšť vymývá dusík z půdy." eh="e8e84bec" />

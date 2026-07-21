@@ -200,8 +200,8 @@
     <e k="sf_hud_estYield" v="예상 수확량" eh="32a4135e" />
     <e k="sf_hud_optimal" v="최적" eh="cb61fef1" />
     <e k="sf_hud_post_harvest" v="수확 후 · 비료 살포 필요" eh="634de6fe" />
-    <e k="sf_hud_hint_edit" v="드래그: 이동   모서리: 크기 조절   우클릭/Shift+H: 완료" eh="c3f1820c" />
-    <e k="sf_hud_hint_normal" v="Shift+H: 이동/크기 조절" eh="f1d565b1" />
+    <e k="sf_hud_hint_edit" v="드래그: 이동   모서리: 크기 조절   우클릭/Shift+Num*: 완료" eh="c3f1820c" />
+    <e k="sf_hud_hint_normal" v="Shift+Num*: 이동/크기 조절" eh="f1d565b1" />
     <e k="sf_incompatibility_pf_title" v="[EN] Incompatibility Detected" eh="89dbfc90" />
     <e k="sf_incompatibility_pf_text" v="Precision Farming이 활성화되어 있어 이 세이브에서 Soil &amp; Fertilizer가 비활성화되었습니다. 두 모드 모두 토양 양분을 관리하므로 동시에 실행할 수 없습니다. 이 모드를 삭제할 필요는 없습니다. 대신 Soil &amp; Fertilizer를 사용하려면 모드 선택 화면에서 이 세이브의 Precision Farming을 비활성화하세요." eh="91dbcf1b" />
 
@@ -776,7 +776,7 @@
         <!-- HUD LAYOUT DRAG BUTTON -->
     <e k="sf_independent_panels_short" v="[EN] Free Panel Layout" eh="704a20a4" />
     <e k="sf_independent_panels_long" v="[EN] Allow smart system panels to be positioned independently in edit mode" eh="de43cebd" />
-    <e k="sf_desc_independentPanels" v="[EN] Drag each panel freely using Shift+H edit mode. Collapse panels with the − button in their title bar." eh="7c60edfc" />        <e k="sf_guide_sub_1" v="[EN] Overview - What this mod tracks and why it matters" eh="83e88693" />
+    <e k="sf_desc_independentPanels" v="[EN] Drag each panel freely using Shift+Num* edit mode. Collapse panels with the − button in their title bar." eh="7c60edfc" />        <e k="sf_guide_sub_1" v="[EN] Overview - What this mod tracks and why it matters" eh="83e88693" />
     <e k="sf_guide_sub_2" v="[EN] HUD Guide - Reading the nutrient bars and on-screen indicators" eh="ffbe123f" />
     <e k="sf_guide_sub_3" v="[EN] Workflow - Your daily and seasonal soil management routine" eh="75d263dd" />
     <e k="sf_guide_sub_4" v="[EN] Products - What each fertilizer affects and when to use it" eh="2a127c60" />
@@ -868,7 +868,7 @@
     <e k="sf_guide_p2_41" v="[EN] Smart Sensor / See &amp; Spray / Variable Rate." eh="c55d00f9" />
     <e k="sf_guide_p2_42" v="[EN] Enable each via Admin &gt; Smart Systems in Settings." eh="1148de7e" />
     <e k="sf_guide_p2_43" v="[EN] FREE PANEL LAYOUT" eh="49225d9e" />
-    <e k="sf_guide_p2_44" v="[EN] Enable in Settings &gt; Display. Use Shift+H to drag." eh="d0d2147c" />
+    <e k="sf_guide_p2_44" v="[EN] Enable in Settings &gt; Display. Use Shift+Num* to drag." eh="d0d2147c" />
     <e k="sf_guide_p2_45" v="[EN] Press [-] in any title bar to collapse a panel." eh="44f81359" />
     <e k="sf_guide_p3_01" v="[EN] THE FARMING CYCLE" eh="168fa544" />
     <e k="sf_guide_p3_02" v="[EN] DEPLETE  Harvest removes N/P/K from soil." eh="cc585bcd" />

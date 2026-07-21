@@ -1,10 +1,10 @@
 ﻿<?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="108">
-    <author>TisonK</author>
-    <version>2.4.6.0</version>
-    <modName>FS25_SoilFertilizer</modName>
+    <author>TisonK (Refined edition: Graham)</author>
+    <version>3.0.0.0</version>
+    <modName>FS25_SoilFertilizer_Refined</modName>
     <title>
-        <en>Realistic Soil &amp; Fertilizer</en>
+        <en>Realistic Soil &amp; Fertilizer REFINED</en>
         <de>Realistischer Boden &amp; Dünger</de>
         <fr>Sol &amp; Engrais Réalistes</fr>
         <pl>Realistyczna Gleba &amp;Nawóz</pl>
@@ -33,7 +33,18 @@
         <vi>Đất &amp; Phân Bón Thực Tế</vi>
     </title>
     <description>
-        <en>Adds realistic per-field soil management to Farming Simulator 25. Tracks Nitrogen, Phosphorus, Potassium, Organic Matter, and pH for every field on the map. Crops deplete nutrients at harvest; fertilizers, manure, and lime replenish them. Rain causes leaching, seasons shift nitrogen levels, and neglected fields slowly recover on their own. Includes a live soil HUD, full farm soil report (K key), 25+ custom fertilizer types, field health tracking (weed, pest, disease), and three smart precision systems: Smart Sensor (blocks sections with no active need), See &amp; Spray (live per-cell pressure overlay), and Variable Rate Application (auto boom rate from soil deficits). Free Panel Layout lets you drag and collapse each in-vehicle panel independently. Fully multiplayer with server-authoritative settings. Works on multifruit maps - unknown crops use a balanced fallback rate. Optional: install the Precision Farming DLC + [TH] Precision Farming Configurator for full integration.</en>
+        <en>REFINED EDITION: per-pixel soil maps at Precision Farming quality (~2 m/pixel) on ANY map - no more blocky 10 m tiles. Nutrients (N/P/K/pH/OM) and compaction now live in engine bit-vector maps painted by real sprayer boom strips, harvest passes, and tillage work; the PDA soil map renders through the engine's density-map visualization pipeline with PF-style quantized colour classes and a real value legend. Adds realistic per-field soil management to Farming Simulator 25. Crops deplete nutrients at harvest; fertilizers, manure, and lime replenish them. Rain causes leaching, seasons shift nitrogen levels, and neglected fields slowly recover on their own. Includes a live soil HUD, full farm soil report (K key), 25+ custom fertilizer types, field health tracking (weed, pest, disease), and three smart precision systems: Smart Sensor, See &amp; Spray (now sampling per-pixel values), and Variable Rate Application (per-section rates from the per-pixel maps). Fully multiplayer: value maps stream to joining clients in compressed chunks with periodic checksum verification. Old saves migrate automatically - existing zone data is transferred into the new maps on first load.
+
+CHANGELOG 3.0.0.0 (REFINED):
+- New per-pixel soil value maps (N/P/K/pH/OM/compaction) at ~2 m/px, created at runtime on every map
+- Weed/pest/disease pressure, field urgency and yield efficiency rendered per-pixel too (live-mirrored from the field simulation; sprayed/tilled strips show locally)
+- Sprayers paint continuous boom-width strips; harvest/tillage/compaction apply real work areas
+- PDA map overlay switched to the engine density-map visualization pipeline (PF-quality rendering)
+- Minimap heatmap backed by the same maps; PF-style quantized legend with real value ranges
+- Daily/weather simulation applies whole-field map shifts that preserve within-field variation
+- Fresh fields seeded with Perlin-noise variation; old savegames migrate their zone data automatically
+- Maps persist in the savegame folder (sfSoilMap_*.grle) and sync to multiplayer clients in chunks
+- New console commands: SoilVmStats, SoilVmRead, SoilVmPaint, SoilVmReseed</en>
         <de>Fügt realistisches feldspezifisches Bodenmanagement zu Farming Simulator 25 hinzu. Verfolgt Stickstoff, Phosphor, Kalium, organische Substanz und pH-Wert für jedes Feld. Ernten erschöpfen Nährstoffe; Dünger, Mist und Kalk ergänzen sie. Regen verursacht Auswaschung, Jahreszeiten beeinflussen den Stickstoffgehalt, und brachliegende Felder erholen sich langsam von selbst. Enthält ein Live-Boden-HUD, einen vollständigen Hofbodenbericht (K-Taste) und 9 benutzerdefinierte Düngertypen. Vollständig multiplayer-fähig mit serverautoritativen Einstellungen.</de>
         <fr>Ajoute une gestion réaliste du sol par parcelle à Farming Simulator 25. Suit l'Azote, le Phosphore, le Potassium, la Matière Organique et le pH pour chaque champ. Les récoltes épuisent les nutriments ; les engrais, le fumier et la chaux les reconstituent. La pluie lessive les nutriments, les saisons font varier l'azote, et les champs abandonnés se régénèrent lentement. Comprend un HUD sol en direct, un rapport complet de la ferme (touche K) et 9 types d'engrais personnalisés. Multijoueur complet avec paramètres contrôlés par le serveur.</fr>
         <pl>Dodaje realistyczne zarządzanie glebą per-pole do Farming Simulator 25. Śledzi Azot, Fosfor, Potas, Materię Organiczną i pH dla każdego pola. Zbiory wyczerpują składniki odżywcze; nawozy, obornik i wapno je uzupełniają. Deszcz powoduje wymywanie, pory roku wpływają na poziom azotu, a zaniedbane pola powoli się regenerują. Zawiera HUD gleby, pełny raport gleby (klawisz K) i 9 niestandardowych typów nawozów. Pełna obsługa trybu wieloosobowego.</pl>
@@ -101,13 +112,21 @@
 
     <inputBinding>
         <actionBinding action="SF_TOGGLE_HUD" />
-        <actionBinding action="SF_RATE_UP" />
-        <actionBinding action="SF_RATE_DOWN" />
-        <actionBinding action="SF_TOGGLE_AUTO" />
+        <!-- Application-rate defaults: Numpad +/- adjust, Numpad * toggles auto -->
+        <actionBinding action="SF_RATE_UP">
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_KP_plus" />
+        </actionBinding>
+        <actionBinding action="SF_RATE_DOWN">
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_KP_minus" />
+        </actionBinding>
+        <actionBinding action="SF_TOGGLE_AUTO">
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_KP_multiply" />
+        </actionBinding>
         <actionBinding action="SF_CYCLE_MAP_LAYER" />
         <actionBinding action="SF_OPEN_SETTINGS" />
+        <!-- Shift+Num*: H combos collide with Map Objects Hider and Courseplay -->
         <actionBinding action="SF_HUD_DRAG">
-            <binding device="KB_MOUSE_DEFAULT" input="KEY_lshift KEY_h" />
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_lshift KEY_KP_multiply" />
         </actionBinding>
         <actionBinding action="SF_VARIABLE_RATE">
             <binding device="KB_MOUSE_DEFAULT" input="KEY_lalt KEY_7" />

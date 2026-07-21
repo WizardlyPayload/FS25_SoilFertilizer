@@ -749,7 +749,7 @@
         <!-- HUD-LAYOUT-ZIEHMODUS-SCHALTFLÄCHE -->
     <e k="sf_independent_panels_short" v="Freies Panel-Layout" eh="704a20a4" />
     <e k="sf_independent_panels_long" v="Smart-System-Panels dürfen im Bearbeitungsmodus unabhängig positioniert werden" eh="de43cebd" />
-    <e k="sf_desc_independentPanels" v="Jedes Panel im Shift+H-Bearbeitungsmodus frei ziehen. Panels mit der Schaltfläche - in der Titelleiste einklappen." eh="7c60edfc" />        <e k="sf_guide_sub_1" v="[EN] Overview - What this mod tracks and why it matters" eh="69091cec" />
+    <e k="sf_desc_independentPanels" v="Jedes Panel im Shift+Num*-Bearbeitungsmodus frei ziehen. Panels mit der Schaltfläche - in der Titelleiste einklappen." eh="7c60edfc" />        <e k="sf_guide_sub_1" v="[EN] Overview - What this mod tracks and why it matters" eh="69091cec" />
     <e k="sf_guide_sub_2" v="[EN] HUD Guide - Reading the nutrient bars and on-screen indicators" eh="da09523b" />
     <e k="sf_guide_sub_3" v="[EN] Workflow - Your daily and seasonal soil management routine" eh="438cd61b" />
     <e k="sf_guide_sub_4" v="[EN] Products - What each fertilizer affects and when to use it" eh="ab1d5b05" />
@@ -795,7 +795,7 @@
     <e k="sf_guide_p1_39" v="[EN]   Key: Toggle Variable Rate (Alt+7). Admin on." eh="3a71a237" />
     <e k="sf_guide_p1_40" v="TASTENBELEGUNG" eh="07a9ae0d" />
     <e k="sf_guide_p1_41" v="[EN] Most keys ship unbound. Four have defaults:" eh="d2a44aaa" />
-    <e k="sf_guide_p1_42" v="[EN] HUD Drag = Shift+H, Variable Rate = Alt+7," eh="4dde87a3" />
+    <e k="sf_guide_p1_42" v="[EN] HUD Drag = Shift+Num*, Variable Rate = Alt+7," eh="4dde87a3" />
     <e k="sf_guide_p1_43" v="[EN] Scout = Shift+K, Treatment = Shift+T." eh="74a97e3a" />
     <e k="sf_guide_p1_44" v="[EN] Rebind any of them in Options &gt; Controls &gt; Mods." eh="a800a99e" />
     <e k="sf_guide_p2_01" v="DIE NÄHRSTOFFBALKEN" eh="ad76f0e9" />
@@ -841,7 +841,7 @@
     <e k="sf_guide_p2_41" v="Smart-Sensor / See &amp; Spray / Variable Ausbringmenge." eh="c55d00f9" />
     <e k="sf_guide_p2_42" v="Aktivierung jeweils über Admin &gt; Smart-Systeme in den Einstellungen." eh="1148de7e" />
     <e k="sf_guide_p2_43" v="FREIES PANEL-LAYOUT" eh="49225d9e" />
-    <e k="sf_guide_p2_44" v="In Einstellungen &gt; Anzeige aktivieren. Mit Shift+H ziehen." eh="d0d2147c" />
+    <e k="sf_guide_p2_44" v="In Einstellungen &gt; Anzeige aktivieren. Mit Shift+Num* ziehen." eh="d0d2147c" />
     <e k="sf_guide_p2_45" v="Mit [-] in der Titelleiste ein Panel einklappen." eh="44f81359" />
     <e k="sf_guide_p3_01" v="DER LANDWIRTSCHAFTLICHE KREISLAUF" eh="168fa544" />
     <e k="sf_guide_p3_02" v="VERARMUNG  Ernte entzieht dem Boden N/P/K." eh="cc585bcd" />
@@ -942,7 +942,7 @@
     <e k="sf_guide_p5_06" v="WO WEISE ICH TASTENKÜRZEL ZU?" eh="0717d029" />
     <e k="sf_guide_p5_07" v="Optionen &gt; Steuerung &gt; Mods" eh="7cf00a23" />
     <e k="sf_guide_p5_08" v="[EN] Most SF_ keys ship unbound. Four have defaults:" eh="aa3dd3e1" />
-    <e k="sf_guide_p5_09" v="[EN] HUD Drag Shift+H, Variable Rate Alt+7, Scout" eh="3f2f823e" />
+    <e k="sf_guide_p5_09" v="[EN] HUD Drag Shift+Num*, Variable Rate Alt+7, Scout" eh="3f2f823e" />
     <e k="sf_guide_p5_10" v="[EN] Shift+K, Treatment Shift+T. Rebind them in Mods." eh="28bfb301" />
     <e k="sf_guide_p5_11" v="WARUM IST MEIN STICKSTOFF NACH REGEN GESUNKEN?" eh="114dc15a" />
     <e k="sf_guide_p5_12" v="Starker Regen wäscht Stickstoff aus dem Boden aus." eh="e8e84bec" />

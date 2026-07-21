@@ -193,8 +193,8 @@
     <e k="sf_hud_estYield" v="Rendement estimé" eh="32a4135e" />
     <e k="sf_hud_optimal" v="Optimal" eh="cb61fef1" />
     <e k="sf_hud_post_harvest" v="Après récolte · Fertilisation" eh="634de6fe" />
-    <e k="sf_hud_hint_edit" v="Glisser: déplacer   Coin: redimensionner   RMB/Shift+H: terminer" eh="c3f1820c" />
-    <e k="sf_hud_hint_normal" v="Shift+H: déplacer/redimensionner" eh="f1d565b1" />
+    <e k="sf_hud_hint_edit" v="Glisser: déplacer   Coin: redimensionner   RMB/Shift+Num*: terminer" eh="c3f1820c" />
+    <e k="sf_hud_hint_normal" v="Shift+Num*: déplacer/redimensionner" eh="f1d565b1" />
     <e k="sf_incompatibility_pf_title" v="Incompatibilité détectée" eh="89dbfc90" />
     <e k="sf_incompatibility_pf_text" v="Soil &amp; Fertilizer a été désactivé pour cette sauvegarde car Precision Farming est actif. Les deux mods gèrent les nutriments du sol et ne peuvent pas fonctionner en même temps. Vous n'avez pas besoin de supprimer ce mod. Pour utiliser Soil &amp; Fertilizer à la place, désactivez simplement Precision Farming pour cette sauvegarde dans l'écran de sélection des mods." eh="91dbcf1b" />
 
@@ -584,7 +584,7 @@
     <e k="sf_hud_enter_drag_desc" v="[EN] Drag HUD to reposition - drag corner to resize - RMB or Esc to finish" eh="1d7b1dee" />
     <e k="sf_independent_panels_short" v="Disposition libre des panneaux" eh="704a20a4" />
     <e k="sf_independent_panels_long" v="Permet de positionner indépendamment les panneaux du système intelligent en mode édition" eh="de43cebd" />
-    <e k="sf_desc_independentPanels" v="Déplace chaque panneau librement via le mode édition Shift+H. Réduis les panneaux avec le bouton − dans leur barre de titre." eh="7c60edfc" />
+    <e k="sf_desc_independentPanels" v="Déplace chaque panneau librement via le mode édition Shift+Num*. Réduis les panneaux avec le bouton − dans leur barre de titre." eh="7c60edfc" />
 
     <!-- ======================================================
          PANNEAU DES PARAMÈTRES - INTERFACE

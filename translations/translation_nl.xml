@@ -200,8 +200,8 @@
     <e k="sf_hud_estYield" v="Verw. opbrengst" eh="32a4135e" />
     <e k="sf_hud_optimal" v="Optimaal" eh="cb61fef1" />
     <e k="sf_hud_post_harvest" v="Na de oogst · Bemesten" eh="634de6fe" />
-    <e k="sf_hud_hint_edit" v="Sleep: verplaats   Hoek: formaat   RMB/Shift+H: klaar" eh="c3f1820c" />
-    <e k="sf_hud_hint_normal" v="Shift+H: verplaats/formaat" eh="f1d565b1" />
+    <e k="sf_hud_hint_edit" v="Sleep: verplaats   Hoek: formaat   RMB/Shift+Num*: klaar" eh="c3f1820c" />
+    <e k="sf_hud_hint_normal" v="Shift+Num*: verplaats/formaat" eh="f1d565b1" />
     <e k="sf_incompatibility_pf_title" v="Incompatibiliteit gedetecteerd" eh="89dbfc90" />
     <e k="sf_incompatibility_pf_text" v="Soil &amp; Fertilizer is voor deze savegame uitgeschakeld omdat Precision Farming actief is. Beide mods beheren bodemvoedingsstoffen en kunnen niet tegelijk draaien. Je hoeft deze mod niet te verwijderen. Om in plaats daarvan Soil &amp; Fertilizer te gebruiken, schakel je Precision Farming gewoon uit voor deze savegame in het mod-selectiescherm." eh="91dbcf1b" />
 
@@ -778,7 +778,7 @@
     <!-- HUD LAYOUT DRAG BUTTON -->
     <e k="sf_independent_panels_short" v="Vrije paneelindeling" eh="704a20a4" />
     <e k="sf_independent_panels_long" v="Slimme systeempanelen toestaan onafhankelijk te worden gepositioneerd in de bewerkingsmodus" eh="de43cebd" />
-    <e k="sf_desc_independentPanels" v="Sleep elk paneel vrij via de Shift+H bewerkingsmodus. Klap panelen in met de − knop in hun titelbalk." eh="7c60edfc" />
+    <e k="sf_desc_independentPanels" v="Sleep elk paneel vrij via de Shift+Num* bewerkingsmodus. Klap panelen in met de − knop in hun titelbalk." eh="7c60edfc" />
     <e k="sf_guide_sub_1" v="[EN] Overview - What this mod tracks and why it matters" eh="69091cec" />
     <e k="sf_guide_sub_2" v="[EN] HUD Guide - Reading the nutrient bars and on-screen indicators" eh="da09523b" />
     <e k="sf_guide_sub_3" v="[EN] Workflow - Your daily and seasonal soil management routine" eh="438cd61b" />
@@ -825,7 +825,7 @@
     <e k="sf_guide_p1_39" v="[EN]   Key: Toggle Variable Rate (Alt+7). Admin on." eh="3a71a237" />
     <e k="sf_guide_p1_40" v="TOETSBINDINGEN" eh="07a9ae0d" />
     <e k="sf_guide_p1_41" v="[EN] Most keys ship unbound. Four have defaults:" eh="d2a44aaa" />
-    <e k="sf_guide_p1_42" v="[EN] HUD Drag = Shift+H, Variable Rate = Alt+7," eh="4dde87a3" />
+    <e k="sf_guide_p1_42" v="[EN] HUD Drag = Shift+Num*, Variable Rate = Alt+7," eh="4dde87a3" />
     <e k="sf_guide_p1_43" v="[EN] Scout = Shift+K, Treatment = Shift+T." eh="74a97e3a" />
     <e k="sf_guide_p1_44" v="[EN] Rebind any of them in Options &gt; Controls &gt; Mods." eh="a800a99e" />
     <e k="sf_guide_p2_01" v="DE VOEDINGSSTOFBALKEN" eh="ad76f0e9" />
@@ -871,7 +871,7 @@
     <e k="sf_guide_p2_41" v="Slimme sensor / Zie &amp; Sproei / Variabele dosering." eh="c55d00f9" />
     <e k="sf_guide_p2_42" v="Inschakelen via Admin > Slimme systemen in Instellingen." eh="1148de7e" />
     <e k="sf_guide_p2_43" v="VRIJE PANEELINDELING" eh="49225d9e" />
-    <e k="sf_guide_p2_44" v="Inschakelen via Instellingen > Weergave. Gebruik Shift+H om te slepen." eh="d0d2147c" />
+    <e k="sf_guide_p2_44" v="Inschakelen via Instellingen > Weergave. Gebruik Shift+Num* om te slepen." eh="d0d2147c" />
     <e k="sf_guide_p2_45" v="Druk op [-] in een titelbalk om een paneel in te klappen." eh="44f81359" />
     <e k="sf_guide_p3_01" v="DE LANDBOUWCYCLUS" eh="168fa544" />
     <e k="sf_guide_p3_02" v="UITPUTTEN  Oogst verwijdert N/P/K uit de bodem." eh="cc585bcd" />
@@ -972,7 +972,7 @@
     <e k="sf_guide_p5_06" v="WAAR WIJ IK TOETSBINDINGEN INSTELLEN?" eh="0717d029" />
     <e k="sf_guide_p5_07" v="Opties > Besturing > Mods" eh="7cf00a23" />
     <e k="sf_guide_p5_08" v="[EN] Most SF_ keys ship unbound. Four have defaults:" eh="aa3dd3e1" />
-    <e k="sf_guide_p5_09" v="[EN] HUD Drag Shift+H, Variable Rate Alt+7, Scout" eh="3f2f823e" />
+    <e k="sf_guide_p5_09" v="[EN] HUD Drag Shift+Num*, Variable Rate Alt+7, Scout" eh="3f2f823e" />
     <e k="sf_guide_p5_10" v="[EN] Shift+K, Treatment Shift+T. Rebind them in Mods." eh="28bfb301" />
     <e k="sf_guide_p5_11" v="WAAROM DAALDE MIJN STIKSTOF NA REGEN?" eh="114dc15a" />
     <e k="sf_guide_p5_12" v="Zware regen spoelt stikstof uit de bodem." eh="e8e84bec" />

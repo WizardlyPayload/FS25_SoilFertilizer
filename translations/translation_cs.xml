@@ -200,8 +200,8 @@
     <e k="sf_hud_estYield" v="预估产量" eh="32a4135e" />
     <e k="sf_hud_optimal" v="最佳" eh="cb61fef1" />
     <e k="sf_hud_post_harvest" v="收割后 · 需施肥改良" eh="634de6fe" />
-    <e k="sf_hud_hint_edit" v="拖动移动面板｜拖拽角落调整大小｜右键/Shift+H 完成编辑" eh="c3f1820c" />
-    <e k="sf_hud_hint_normal" v="Shift+H：移动/调整悬浮窗大小" eh="f1d565b1" />
+    <e k="sf_hud_hint_edit" v="拖动移动面板｜拖拽角落调整大小｜右键/Shift+Num* 完成编辑" eh="c3f1820c" />
+    <e k="sf_hud_hint_normal" v="Shift+Num*：移动/调整悬浮窗大小" eh="f1d565b1" />
     <e k="sf_incompatibility_pf_title" v="检测到模组冲突" eh="89dbfc90" />
     <e k="sf_incompatibility_pf_text" v="[EN] Soil &amp; Fertilizer has been turned off for this savegame because Precision Farming is active. The two mods both manage soil nutrients and cannot run at the same time. You do not need to delete this mod. To use Soil &amp; Fertilizer instead, just disable Precision Farming for this savegame in the mod selection screen." eh="91dbcf1b" />
 
@@ -605,7 +605,7 @@
     <e k="sf_hud_enter_drag_desc" v="[EN] Drag HUD to reposition - drag corner to resize - RMB or Esc to finish" eh="1d7b1dee" />
     <e k="sf_independent_panels_short" v="自由面板布局" eh="704a20a4" />
     <e k="sf_independent_panels_long" v="允许在编辑模式下独立摆放各类系统面板" eh="de43cebd" />
-    <e k="sf_desc_independentPanels" v="Shift+H 进入编辑模式自由拖动面板，点击面板标题栏减号可折叠面板。" eh="7c60edfc" />
+    <e k="sf_desc_independentPanels" v="Shift+Num* 进入编辑模式自由拖动面板，点击面板标题栏减号可折叠面板。" eh="7c60edfc" />
 
     <!-- ======================================================
          SETTINGS PANEL — CHROME
@@ -814,7 +814,7 @@
     <e k="sf_guide_p1_39" v="[EN]   Key: Toggle Variable Rate (Alt+7). Admin on." eh="3a71a237" />
     <e k="sf_guide_p1_40" v="快捷键设置" eh="07a9ae0d" />
     <e k="sf_guide_p1_41" v="[EN] Most keys ship unbound. Four have defaults:" eh="d2a44aaa" />
-    <e k="sf_guide_p1_42" v="[EN] HUD Drag = Shift+H, Variable Rate = Alt+7," eh="4dde87a3" />
+    <e k="sf_guide_p1_42" v="[EN] HUD Drag = Shift+Num*, Variable Rate = Alt+7," eh="4dde87a3" />
     <e k="sf_guide_p1_43" v="[EN] Scout = Shift+K, Treatment = Shift+T." eh="74a97e3a" />
     <e k="sf_guide_p1_44" v="[EN] Rebind any of them in Options &gt; Controls &gt; Mods." eh="a800a99e" />
     <e k="sf_guide_p2_01" v="养分进度条详解" eh="ad76f0e9" />
@@ -860,7 +860,7 @@
     <e k="sf_guide_p2_41" v="智能传感器 / 识别喷施 / 变量喷施" eh="c55d00f9" />
     <e k="sf_guide_p2_42" v="可在设置-管理员-智能作业系统中开启对应功能" eh="1148de7e" />
     <e k="sf_guide_p2_43" v="自由面板布局" eh="49225d9e" />
-    <e k="sf_guide_p2_44" v="设置路径：显示设置，Shift+H 进入拖动编辑模式" eh="d0d2147c" />
+    <e k="sf_guide_p2_44" v="设置路径：显示设置，Shift+Num* 进入拖动编辑模式" eh="d0d2147c" />
     <e k="sf_guide_p2_45" v="点击面板标题栏减号按钮可折叠面板" eh="44f81359" />
     <e k="sf_guide_p3_01" v="完整耕作循环逻辑" eh="168fa544" />
     <e k="sf_guide_p3_02" v="养分消耗  收割作物会带走土壤内氮磷钾养分" eh="cc585bcd" />
@@ -961,7 +961,7 @@
     <e k="sf_guide_p5_06" v="在哪里设置模组快捷键？" eh="0717d029" />
     <e k="sf_guide_p5_07" v="选项 → 控制 → 模组分类" eh="7cf00a23" />
     <e k="sf_guide_p5_08" v="[EN] Most SF_ keys ship unbound. Four have defaults:" eh="aa3dd3e1" />
-    <e k="sf_guide_p5_09" v="[EN] HUD Drag Shift+H, Variable Rate Alt+7, Scout" eh="3f2f823e" />
+    <e k="sf_guide_p5_09" v="[EN] HUD Drag Shift+Num*, Variable Rate Alt+7, Scout" eh="3f2f823e" />
     <e k="sf_guide_p5_10" v="[EN] Shift+K, Treatment Shift+T. Rebind them in Mods." eh="28bfb301" />
     <e k="sf_guide_p5_11" v="下雨后土壤氮含量大幅下降是什么原因？" eh="114dc15a" />
     <e k="sf_guide_p5_12" v="大雨会冲刷淋溶带走土壤中的氮元素" eh="e8e84bec" />

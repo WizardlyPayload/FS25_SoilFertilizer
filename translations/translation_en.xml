@@ -200,8 +200,8 @@
     <e k="sf_hud_estYield" v="Est. Yield" eh="32a4135e" />
     <e k="sf_hud_optimal" v="Optimal" eh="cb61fef1" />
     <e k="sf_hud_post_harvest" v="Post-harvest · Fertilize" eh="634de6fe" />
-    <e k="sf_hud_hint_edit" v="Drag: move   Corner: resize   RMB/Shift+H: done" eh="c3f1820c" />
-    <e k="sf_hud_hint_normal" v="Shift+H: move/resize" eh="f1d565b1" />
+    <e k="sf_hud_hint_edit" v="Drag: move   Corner: resize   RMB/Shift+Num*: done" eh="c3f1820c" />
+    <e k="sf_hud_hint_normal" v="Shift+Num*: move/resize" eh="f1d565b1" />
     <e k="sf_incompatibility_pf_title" v="Incompatibility Detected" eh="89dbfc90" />
     <e k="sf_incompatibility_pf_text" v="Soil &amp; Fertilizer has been turned off for this savegame because Precision Farming is active. The two mods both manage soil nutrients and cannot run at the same time. You do not need to delete this mod. To use Soil &amp; Fertilizer instead, just disable Precision Farming for this savegame in the mod selection screen." eh="91dbcf1b" />
 
@@ -605,7 +605,7 @@
     <e k="sf_hud_enter_drag_desc" v="Drag HUD to reposition - drag corner to resize - RMB or Esc to finish" eh="1d7b1dee" />
     <e k="sf_independent_panels_short" v="Free Panel Layout" eh="704a20a4" />
     <e k="sf_independent_panels_long" v="Allow smart system panels to be positioned independently in edit mode" eh="de43cebd" />
-    <e k="sf_desc_independentPanels" v="Drag each panel freely using Shift+H edit mode. Collapse panels with the − button in their title bar." eh="7c60edfc" />
+    <e k="sf_desc_independentPanels" v="Drag each panel freely using Shift+Num* edit mode. Collapse panels with the − button in their title bar." eh="7c60edfc" />
 
     <!-- ======================================================
          SETTINGS PANEL - CHROME
@@ -854,7 +854,7 @@
     <e k="sf_guide_p1_39" v="  Key: Toggle Variable Rate (Alt+7). Admin on." eh="3a71a237" />
     <e k="sf_guide_p1_40" v="KEYBINDINGS" eh="07a9ae0d" />
     <e k="sf_guide_p1_41" v="Most keys ship unbound. Four have defaults:" eh="d2a44aaa" />
-    <e k="sf_guide_p1_42" v="HUD Drag = Shift+H, Variable Rate = Alt+7," eh="4dde87a3" />
+    <e k="sf_guide_p1_42" v="HUD Drag = Shift+Num*, Variable Rate = Alt+7," eh="4dde87a3" />
     <e k="sf_guide_p1_43" v="Scout = Shift+K, Treatment = Shift+T." eh="74a97e3a" />
     <e k="sf_guide_p1_44" v="Rebind any of them in Options &gt; Controls &gt; Mods." eh="a800a99e" />
     <e k="sf_guide_p2_01" v="THE NUTRIENT BARS" eh="ad76f0e9" />
@@ -900,7 +900,7 @@
     <e k="sf_guide_p2_41" v="Smart Sensor / See &amp; Spray / Variable Rate." eh="c55d00f9" />
     <e k="sf_guide_p2_42" v="Enable each via Admin &gt; Smart Systems in Settings." eh="1148de7e" />
     <e k="sf_guide_p2_43" v="FREE PANEL LAYOUT" eh="49225d9e" />
-    <e k="sf_guide_p2_44" v="Enable in Settings &gt; Display. Use Shift+H to drag." eh="d0d2147c" />
+    <e k="sf_guide_p2_44" v="Enable in Settings &gt; Display. Use Shift+Num* to drag." eh="d0d2147c" />
     <e k="sf_guide_p2_45" v="Press [-] in any title bar to collapse a panel." eh="44f81359" />
     <e k="sf_guide_p3_01" v="THE FARMING CYCLE" eh="168fa544" />
     <e k="sf_guide_p3_02" v="DEPLETE  Harvest removes N/P/K from soil." eh="cc585bcd" />
@@ -1001,7 +1001,7 @@
     <e k="sf_guide_p5_06" v="WHERE DO I ASSIGN KEYBOARD SHORTCUTS?" eh="0717d029" />
     <e k="sf_guide_p5_07" v="Options &gt; Controls &gt; Mods" eh="7cf00a23" />
     <e k="sf_guide_p5_08" v="Most SF_ keys ship unbound. Four have defaults:" eh="aa3dd3e1" />
-    <e k="sf_guide_p5_09" v="HUD Drag Shift+H, Variable Rate Alt+7, Scout" eh="3f2f823e" />
+    <e k="sf_guide_p5_09" v="HUD Drag Shift+Num*, Variable Rate Alt+7, Scout" eh="3f2f823e" />
     <e k="sf_guide_p5_10" v="Shift+K, Treatment Shift+T. Rebind them in Mods." eh="28bfb301" />
     <e k="sf_guide_p5_11" v="WHY DID MY NITROGEN DROP AFTER RAIN?" eh="114dc15a" />
     <e k="sf_guide_p5_12" v="Heavy rain leaches nitrogen from soil." eh="e8e84bec" />
