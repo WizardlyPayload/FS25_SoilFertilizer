@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<!--
+    Version / Changelog Dialog
+    Shown once per version on first load of a savegame.
+    Controller: SoilVersionDialog (src/ui/SoilVersionDialog.lua)
+
+    Changelog lines are created dynamically in Lua (no fixed slots).
+    sfVer_changelogBox is a vertical BoxLayout - Lua adds TextElements to it.
+-->
+<GUI onOpen="onOpen" onClose="onClose" onCreate="onCreate">
+  <GuiElement profile="newLayer"/>
+  <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
+
+  <GuiElement profile="sfVer_bg" id="dialogElement">
+
+    <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
+    <ThreePartBitmap profile="fs25_dialogBgTop"/>
+    <ThreePartBitmap profile="fs25_dialogBgBottom"/>
+
+    <GuiElement profile="fs25_dialogContentContainer">
+
+      <!-- Title: mod name + version (set at runtime) -->
+      <Text profile="sfVer_title" id="sfVer_title"
+            text="FS25_SoilFertilizer" position="0px -30px"/>
+
+      <!-- Author -->
+      <Text profile="sfVer_author"
+            text="Author: TisonK" position="0px -62px"/>
+
+      <!-- ─── CHANGELOG section ─── -->
+      <GuiElement profile="sfVer_changelogSection" position="0px -90px">
+        <Bitmap profile="sfVer_changelogBg" position="0px 0px"/>
+
+        <!-- "What's new" header (set at runtime via i18n) -->
+        <Text profile="sfVer_sectionHeader" id="sfVer_changelogHeader"
+              text="" position="0px -10px"/>
+
+        <!-- Dynamic changelog lines added here by Lua at onOpen() -->
+        <BoxLayout profile="sfVer_changelogBox" id="sfVer_changelogBox"
+                   position="0px -40px"/>
+      </GuiElement>
+
+      <!-- ─── FOOTER section - anchored below changelog ─── -->
+      <GuiElement profile="sfVer_footerSection" position="0px -420px">
+        <Bitmap profile="sfVer_footerBg" position="0px 0px"/>
+
+        <Text profile="sfVer_footer"   id="sfVer_footer1" text="" position="0px -12px"/>
+        <Text profile="sfVer_footer"   id="sfVer_footer2" text="" position="0px -30px"/>
+        <Text profile="sfVer_tagline1" id="sfVer_footer3" text="" position="0px -56px"/>
+        <Text profile="sfVer_tagline2" id="sfVer_footer4" text="" position="0px -74px"/>
+      </GuiElement>
+
+    </GuiElement>
+
+    <BoxLayout profile="fs25_dialogButtonBox">
+      <Button profile="buttonOK" id="sfVer_dontShowBtn"
+              text="Don't show again" onClick="onClickDontShowAgain"/>
+      <Button profile="buttonOK" id="sfVer_guideBtn"
+              text="Field Guide" onClick="onClickGuide"/>
+      <Button profile="buttonOK" id="sfVer_okBtn"
+              text="OK" onClick="onClickOk"/>
+    </BoxLayout>
+
+  </GuiElement>
+
+  <GUIProfiles>
+
+    <Profile name="sfVer_bg" extends="fs25_dialogBg">
+      <size value="720px 640px"/>
+    </Profile>
+
+    <!-- Changelog section container -->
+    <Profile name="sfVer_changelogSection" extends="emptyPanel" with="anchorTopCenter">
+      <size value="660px 310px"/>
+    </Profile>
+    <Profile name="sfVer_changelogBg" extends="baseReference" with="anchorTopCenter">
+      <size value="660px 310px"/>
+      <imageColor value="0.08 0.08 0.12 0.9"/>
+    </Profile>
+
+    <!-- Footer section -->
+    <Profile name="sfVer_footerSection" extends="emptyPanel" with="anchorTopCenter">
+      <size value="660px 100px"/>
+    </Profile>
+    <Profile name="sfVer_footerBg" extends="baseReference" with="anchorTopCenter">
+      <size value="660px 100px"/>
+      <imageColor value="0.06 0.08 0.10 0.9"/>
+    </Profile>
+
+    <!-- Section header: gold, bold -->
+    <Profile name="sfVer_sectionHeader" extends="fs25_textDefault" with="anchorTopCenter">
+      <size value="620px 22px"/>
+      <textSize value="13px"/>
+      <textBold value="true"/>
+      <textUpperCase value="true"/>
+      <textColor value="1 0.8 0.2 1"/>
+      <textAlignment value="center"/>
+    </Profile>
+
+    <!-- Vertical BoxLayout - Lua adds TextElements here dynamically -->
+    <Profile name="sfVer_changelogBox" extends="emptyPanel" with="anchorTopCenter">
+      <size value="620px 260px"/>
+      <flowDirection value="vertical"/>
+      <useFullVisibility value="false"/>
+      <alignmentX value="center"/>
+      <elementSpacing value="5px"/>
+    </Profile>
+
+    <!-- Title: override fs25_dialogTitle to avoid forced uppercase -->
+    <Profile name="sfVer_title" extends="fs25_dialogTitle">
+      <textUpperCase value="false"/>
+      <textColor value="0.90 0.90 1.00 1"/>
+    </Profile>
+
+    <!-- Each changelog line: fixed width enables word wrap -->
+    <Profile name="sfVer_changelogLine" extends="fs25_textDefault" with="anchorTopLeft">
+      <size value="620px 18px"/>
+      <textSize value="13px"/>
+      <textColor value="0.88 0.88 0.88 1"/>
+    </Profile>
+
+    <!-- Version header line (e.g. "v2.2.2.4"): gold, bold, slightly larger -->
+    <Profile name="sfVer_changelogVersion" extends="fs25_textDefault" with="anchorTopLeft">
+      <size value="620px 22px"/>
+      <textSize value="14px"/>
+      <textBold value="true"/>
+      <textColor value="1.0 0.78 0.18 1"/>
+    </Profile>
+
+    <!-- Indented / continuation lines: dimmer, smaller -->
+    <Profile name="sfVer_changelogIndent" extends="fs25_textDefault" with="anchorTopLeft">
+      <size value="620px 17px"/>
+      <textSize value="12px"/>
+      <textColor value="0.60 0.62 0.68 1"/>
+    </Profile>
+
+    <Profile name="sfVer_author" extends="fs25_textDefault" with="anchorTopCenter">
+      <textSize value="13px"/>
+      <textColor value="0.65 0.65 0.65 1"/>
+    </Profile>
+
+    <Profile name="sfVer_footer" extends="fs25_textDefault" with="anchorTopCenter">
+      <size value="620px 18px"/>
+      <textSize value="13px"/>
+      <textColor value="0.65 0.65 0.65 1"/>
+      <textAlignment value="center"/>
+    </Profile>
+
+    <Profile name="sfVer_tagline1" extends="fs25_textDefault" with="anchorTopCenter">
+      <size value="620px 18px"/>
+      <textSize value="12px"/>
+      <textColor value="0.65 0.65 0.65 1"/>
+      <textAlignment value="center"/>
+    </Profile>
+
+    <Profile name="sfVer_tagline2" extends="fs25_textDefault" with="anchorTopCenter">
+      <size value="620px 20px"/>
+      <textSize value="13px"/>
+      <textBold value="true"/>
+      <textColor value="0.35 0.85 0.40 1.0"/>
+      <textAlignment value="center"/>
+    </Profile>
+
+  </GUIProfiles>
+</GUI>

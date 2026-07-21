@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<!--
+    Soil & Fertilizer - Soil Map Overlay Help Dialog
+    Opened from the Help button in the overlay sidebar.
+    Content lines are built dynamically in Lua.
+    Controller: SoilOverlayHelpDialog (src/ui/SoilOverlayHelpDialog.lua)
+-->
+<GUI onOpen="onOpen" onClose="onClose" onCreate="onCreate">
+  <GuiElement profile="newLayer"/>
+  <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
+
+  <GuiElement profile="sfOvHelp_bg" id="dialogElement">
+
+    <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
+    <ThreePartBitmap profile="fs25_dialogBgTop"/>
+    <ThreePartBitmap profile="fs25_dialogBgBottom"/>
+
+    <GuiElement profile="fs25_dialogContentContainer">
+
+      <!-- Title -->
+      <Text profile="fs25_dialogTitle" id="sfOvHelp_title"
+            text="Soil Map Overlay - Help" position="0px -30px"/>
+
+      <!-- Left column panel -->
+      <GuiElement profile="sfOvHelp_columnPanel" position="-231px -68px">
+        <Bitmap profile="sfOvHelp_columnBg" position="0px 0px"/>
+        <BoxLayout profile="sfOvHelp_col" id="sfOvHelp_col1" position="0px -8px"/>
+      </GuiElement>
+
+      <!-- Right column panel -->
+      <GuiElement profile="sfOvHelp_columnPanel" position="231px -68px">
+        <Bitmap profile="sfOvHelp_columnBgAlt" position="0px 0px"/>
+        <BoxLayout profile="sfOvHelp_col" id="sfOvHelp_col2" position="0px -8px"/>
+      </GuiElement>
+
+    </GuiElement>
+
+    <BoxLayout profile="fs25_dialogButtonBox">
+      <Button profile="buttonOK" text="Close" onClick="onClickClose"/>
+    </BoxLayout>
+
+  </GuiElement>
+
+  <GUIProfiles>
+
+    <Profile name="sfOvHelp_bg" extends="fs25_dialogBg">
+      <size value="960px 720px"/>
+    </Profile>
+
+    <!-- Column panel container -->
+    <Profile name="sfOvHelp_columnPanel" extends="emptyPanel" with="anchorTopCenter">
+      <size value="446px 596px"/>
+    </Profile>
+    <Profile name="sfOvHelp_columnBg" extends="baseReference" with="anchorTopCenter">
+      <size value="446px 596px"/>
+      <imageColor value="0.08 0.08 0.12 0.9"/>
+    </Profile>
+    <Profile name="sfOvHelp_columnBgAlt" extends="baseReference" with="anchorTopCenter">
+      <size value="446px 596px"/>
+      <imageColor value="0.06 0.10 0.14 0.9"/>
+    </Profile>
+
+    <!-- Vertical column - Lua adds TextElements at runtime -->
+    <Profile name="sfOvHelp_col" extends="emptyPanel" with="anchorTopCenter">
+      <size value="430px 580px"/>
+      <flowDirection value="vertical"/>
+      <useFullVisibility value="false"/>
+      <alignmentX value="left"/>
+      <elementSpacing value="3px"/>
+    </Profile>
+
+    <!-- Section header: gold, bold, uppercase -->
+    <Profile name="sfOvHelp_colHeader" extends="fs25_textDefault" with="anchorTopLeft">
+      <textSize value="13px"/>
+      <textBold value="true"/>
+      <textUpperCase value="true"/>
+      <textColor value="1 0.8 0.2 1"/>
+      <textAlignment value="left"/>
+    </Profile>
+
+    <!-- Body line -->
+    <Profile name="sfOvHelp_colBody" extends="fs25_textDefault" with="anchorTopLeft">
+      <textSize value="12px"/>
+      <textColor value="1 1 1 1"/>
+      <textAlignment value="left"/>
+    </Profile>
+
+    <!-- Spacer -->
+    <Profile name="sfOvHelp_colSpacer" extends="fs25_textDefault" with="anchorTopLeft">
+      <textSize value="6px"/>
+      <textColor value="0.0 0.0 0.0 0.0"/>
+      <textAlignment value="left"/>
+    </Profile>
+
+  </GUIProfiles>
+</GUI>

@@ -1,0 +1,1087 @@
+-- =========================================================
+-- FS25 Realistic Soil & Fertilizer (Settings GUI)
+-- =========================================================
+-- Author: TisonK (modified)
+-- =========================================================
+---@class SoilSettingsGUI
+
+SoilSettingsGUI = {}
+local SoilSettingsGUI_mt = Class(SoilSettingsGUI)
+
+-- Route a setting change through the network layer so all MP clients are notified.
+-- Falls back to direct mutation only when the network layer is not yet ready.
+local function requestSettingChange(settingId, value)
+    if SoilNetworkEvents_RequestSettingChange then
+        SoilNetworkEvents_RequestSettingChange(settingId, value)
+    else
+        g_SoilFertilityManager.settings[settingId] = value
+        g_SoilFertilityManager.settings:save()
+    end
+end
+
+-- Returns a refusal message when bypass/soften console commands are locked at the current
+-- difficulty (Realistic/Hardcore), or nil when allowed (Simple). Mirrors the settings-panel
+-- lock so no surface (panel, console, hotkey) can soften the sim above Simple. Policy lives
+-- in Settings:allowsBypassTools().
+local function bypassLockedMsg()
+    local s = g_SoilFertilityManager and g_SoilFertilityManager.settings
+    if s and s.allowsBypassTools and not s:allowsBypassTools() then
+        return string.format("Locked on %s difficulty. Available on Simple only.", s:getDifficultyName())
+    end
+    return nil
+end
+
+function SoilSettingsGUI.new()
+    local self = setmetatable({}, SoilSettingsGUI_mt)
+    return self
+end
+
+function SoilSettingsGUI:registerConsoleCommands()
+    addConsoleCommand("SoilSetDifficulty", "Set difficulty (1=Simple, 2=Realistic, 3=Hardcore)", "consoleCommandSetDifficulty", self)
+    addConsoleCommand("SoilEnable", "Enable Soil Mod", "consoleCommandSoilEnable", self)
+    addConsoleCommand("SoilDisable", "Disable Soil Mod", "consoleCommandSoilDisable", self)
+    addConsoleCommand("SoilSetFertility", "Enable/disable fertility system (true/false)", "consoleCommandSetFertility", self)
+    addConsoleCommand("SoilSetNutrients", "Enable/disable nutrient cycles (true/false)", "consoleCommandSetNutrients", self)
+    addConsoleCommand("SoilSetFertilizerCosts", "Enable/disable fertilizer costs (true/false)", "consoleCommandSetFertilizerCosts", self)
+    addConsoleCommand("SoilSetNotifications", "Enable/disable notifications (true/false)", "consoleCommandSetNotifications", self)
+    addConsoleCommand("SoilSetSeasonalEffects", "Enable/disable seasonal effects (true/false)", "consoleCommandSetSeasonalEffects", self)
+    addConsoleCommand("SoilSetRainEffects", "Enable/disable rain effects (true/false)", "consoleCommandSetRainEffects", self)
+    addConsoleCommand("SoilSetPlowingBonus", "Enable/disable plowing bonus (true/false)", "consoleCommandSetPlowingBonus", self)
+    addConsoleCommand("SoilShowSettings", "Show current settings", "consoleCommandShowSettings", self)
+    addConsoleCommand("SoilFieldInfo", "Show field soil information (fieldId)", "consoleCommandFieldInfo", self)
+    addConsoleCommand("SoilFieldForecast", "Show yield forecast for field", "consoleCommandFieldForecast", self)
+    addConsoleCommand("SoilListFields", "List all fields with soil data", "consoleCommandListFields", self)
+    addConsoleCommand("SoilResetSettings", "Reset all settings to defaults", "consoleCommandResetSettings", self)
+    addConsoleCommand("SoilSaveData", "Force save soil data", "consoleCommandSaveData", self)
+    addConsoleCommand("SoilDebug", "Toggle debug mode", "consoleCommandDebug", self)
+    addConsoleCommand("SoilDrainVehicle", "Drain custom fertilizer from current vehicle/implements (50% refund)", "consoleCommandDrainVehicle", self)
+    addConsoleCommand("soilSetState", "Set field state: soilSetState <fieldId> <N> <P> <K> <pH> <OM>", "consoleCommandSetState", self)
+    addConsoleCommand("soilRecoverField", "Recover field to default values: soilRecoverField [fieldId]", "consoleCommandRecoverField", self)
+    addConsoleCommand("SoilRerollFields", "Re-roll starting soil (N/P/K/pH/OM) for all fields with the new regional variation (#632)", "consoleCommandRerollFields", self)
+    addConsoleCommand("SoilRerollUnownedFields", "Re-roll starting soil only for fields you don't own (keeps your own farm's soil) (#632)", "consoleCommandRerollUnownedFields", self)
+    addConsoleCommand("SoilBlacklistField", "FieldSentry: sleep/wake a field's soil sim: SoilBlacklistField <fieldId> [true|false] (#651)", "consoleCommandBlacklistField", self)
+    addConsoleCommand("SoilFieldSentry", "FieldSentry: show a field's sim status, or list all slept fields: SoilFieldSentry [fieldId] (#651)", "consoleCommandFieldSentry", self)
+    addConsoleCommand("SoilMeadowField", "FieldSentry: flag/clear a field as meadow (grassland profile): SoilMeadowField <fieldId> [true|false] (#651)", "consoleCommandMeadowField", self)
+    addConsoleCommand("SoilDecoField", "FieldSentry: flag/clear a field as decorative/fake (sim frozen): SoilDecoField <fieldId> [true|false] (#651)", "consoleCommandDecoField", self)
+    addConsoleCommand("SoilScout", "Scout a field for disease: SoilScout [fieldId] (defaults to current field)", "consoleCommandScout", self)
+    addConsoleCommand("SoilTreat", "Apply a fungicide: SoilTreat <chemical> [fieldId]  (e.g. SoilTreat AZOXYSTROBIN)", "consoleCommandTreat", self)
+    addConsoleCommand("SoilFungicides", "List fungicides, or recommendations for a disease: SoilFungicides [diseaseId]", "consoleCommandFungicides", self)
+    addConsoleCommand("SoilSetDisease", "TEST: force disease on the current field: SoilSetDisease <pressure 0-100> [diseaseId]", "consoleCommandSetDisease", self)
+    addConsoleCommand("SoilSetDiseaseDifficulty", "Set disease difficulty (1=Easy, 2=Normal, 3=Hard)", "consoleCommandSetDiseaseDifficulty", self)
+    addConsoleCommand("SoilAddCrop", "Add a custom crop to the tuning table (seeded from generic defaults): SoilAddCrop <name> (#717)", "consoleCommandAddCrop", self)
+    addConsoleCommand("soilfertility", "Show all soil commands", "consoleCommandHelp", self)
+
+    SoilLogger.info("Console commands registered")
+end
+
+function SoilSettingsGUI:consoleCommandHelp()
+    print("=== Soil & Fertilizer Mod Console Commands ===")
+    print("soilfertility - Show this help")
+    print("SoilEnable/Disable - Toggle mod")
+    print("SoilSetDifficulty 1|2|3 - Set difficulty")
+    print("SoilSetFertility true|false - Toggle fertility system")
+    print("SoilSetNutrients true|false - Toggle nutrient cycles")
+    print("SoilSetFertilizerCosts true|false - Toggle fertilizer costs")
+    print("SoilSetNotifications true|false - Toggle notifications")
+    print("SoilSetSeasonalEffects true|false - Toggle seasonal effects")
+    print("SoilSetRainEffects true|false - Toggle rain effects")
+    print("SoilSetPlowingBonus true|false - Toggle plowing bonus")
+    print("SoilShowSettings - Show current settings")
+    print("SoilFieldInfo <fieldId> - Show soil info for field")
+    print("SoilFieldForecast <fieldId> - Show yield forecast for field")
+    print("SoilListFields - List all fields with soil data")
+    print("SoilResetSettings - Reset to defaults")
+    print("SoilSaveData - Force save soil data")
+    print("SoilDebug - Toggle debug mode")
+    print("SoilDrainVehicle - Drain custom fertilizer from vehicle/implements (50% refund)")
+    print("soilSetState <fieldId> <N> <P> <K> <pH> <OM> - Set state for a field")
+    print("soilRecoverField [fieldId] - Recover field to default values")
+    print("SoilRerollFields - Re-roll starting soil for all fields (new regional variation)")
+    print("SoilRerollUnownedFields - Re-roll starting soil for fields you don't own (keeps your own)")
+    print("SoilBlacklistField <fieldId> [true|false] - FieldSentry: sleep/wake a field's soil sim (#651)")
+    print("SoilFieldSentry [fieldId] - FieldSentry: show a field's sim status, or list slept fields (#651)")
+    print("SoilMeadowField <fieldId> [true|false] - FieldSentry: flag/clear a field as meadow (#651)")
+    print("SoilDecoField <fieldId> [true|false] - FieldSentry: flag/clear a field as decorative/fake (#651)")
+    print("SoilAddCrop <name> - Add a custom crop to the Crop Tuning Editor (#717)")
+    print("==============================================")
+    return "Type 'soilfertility' for more info"
+end
+
+-- =========================================================
+-- FieldSentry (#651) console commands
+-- =========================================================
+
+--- SoilBlacklistField <fieldId> [true|false]
+--- Manually puts a field's soil simulation to sleep (or wakes it). A slept field
+--- keeps its current soil values frozen and is skipped by the daily sim.
+function SoilSettingsGUI:consoleCommandBlacklistField(fieldId, state)
+    if not FieldSentry_API then return "Error: FieldSentry not initialized" end
+
+    local fid = tonumber(fieldId)
+    if not fid then return "Usage: SoilBlacklistField <fieldId> [true|false]" end
+
+    -- Field data lives on the server; toggling on a client would desync until MP sync
+    -- lands (Phase 1 is server/SP only - see issue #651 rollout).
+    local isServer = g_currentMission and g_currentMission:getIsServer()
+    if not isServer then
+        return "FieldSentry toggles must be run on the server/host (it owns the field data)."
+    end
+
+    -- Determine the target value, then apply+broadcast through the MP-aware wrapper
+    -- so clients mirror it (the wrapper applies directly on the host).
+    local newVal
+    if state == nil then
+        newVal = not FieldSentry_API.isFieldManual(fid)
+    else
+        local s = tostring(state):lower()
+        newVal = (s == "true" or s == "1" or s == "on")
+    end
+    SoilNetworkEvents_SendFieldSentryToggle(fid, newVal)
+
+    return string.format("Field %d soil sim is now %s.", fid,
+        newVal and "ASLEEP (manual blacklist) - values frozen" or "ACTIVE")
+end
+
+--- SoilFieldSentry [fieldId]
+--- With a fieldId: print that field's FieldSentry status + reason.
+--- Without one: list every manually slept field.
+function SoilSettingsGUI:consoleCommandFieldSentry(fieldId)
+    if not FieldSentry_API then return "Error: FieldSentry not initialized" end
+
+    local fid = tonumber(fieldId)
+    if fid then
+        local s = FieldSentry_API.getUIStatus(fid)
+        print(string.format(
+            "=== FieldSentry: Field %d ===\nSim disabled: %s\nReason: %s\nMeadow: %s\n============================",
+            fid,
+            s.isSimulationDisabled and "yes" or "no",
+            s.reasonName,
+            s.isMeadow and "yes" or "no"))
+        return string.format("Field %d: %s (%s)", fid,
+            s.isSimulationDisabled and "asleep" or "active", s.reasonName)
+    end
+
+    local list = FieldSentry_API.getManualBlacklist()
+    if #list == 0 then return "FieldSentry: no fields are manually slept." end
+    return "FieldSentry: slept fields -> " .. table.concat(list, ", ")
+end
+
+--- SoilMeadowField <fieldId> [true|false]
+--- Flags a field as a meadow (or clears it). A meadow still simulates, but on grassland
+--- rules: gentle nutrient regrowth, slow pH drift, no rotation/seasonal-harvest penalties.
+function SoilSettingsGUI:consoleCommandMeadowField(fieldId, state)
+    if not FieldSentry_API then return "Error: FieldSentry not initialized" end
+
+    local fid = tonumber(fieldId)
+    if not fid then return "Usage: SoilMeadowField <fieldId> [true|false]" end
+
+    local isServer = g_currentMission and g_currentMission:getIsServer()
+    if not isServer then
+        return "FieldSentry toggles must be run on the server/host (it owns the field data)."
+    end
+
+    local newVal
+    if state == nil then
+        newVal = not FieldSentry_API.isFieldMeadow(fid)
+    else
+        local s = tostring(state):lower()
+        newVal = (s == "true" or s == "1" or s == "on")
+    end
+    SoilNetworkEvents_SendFieldMeadowToggle(fid, newVal)
+
+    return string.format("Field %d is now %s.", fid,
+        newVal and "a MEADOW (grassland profile)" or "normal cropland")
+end
+
+--- SoilDecoField <fieldId> [true|false]
+--- Flags a field as decorative / fake (or clears it). A deco field is masked: its soil
+--- freezes and the daily sim skips it. Deterministic author/player intent.
+function SoilSettingsGUI:consoleCommandDecoField(fieldId, state)
+    if not FieldSentry_API then return "Error: FieldSentry not initialized" end
+
+    local fid = tonumber(fieldId)
+    if not fid then return "Usage: SoilDecoField <fieldId> [true|false]" end
+
+    local isServer = g_currentMission and g_currentMission:getIsServer()
+    if not isServer then
+        return "FieldSentry toggles must be run on the server/host (it owns the field data)."
+    end
+
+    local newVal
+    if state == nil then
+        newVal = not FieldSentry_API.isFieldDeco(fid)
+    else
+        local s = tostring(state):lower()
+        newVal = (s == "true" or s == "1" or s == "on")
+    end
+    FieldSentry_API.markDecoField(fid, newVal)
+
+    return string.format("Field %d is now %s.", fid,
+        newVal and "DECORATIVE (sim frozen)" or "a normal field")
+end
+
+function SoilSettingsGUI:consoleCommandSetDifficulty(difficulty)
+    local diff = tonumber(difficulty)
+    if not diff or diff < 1 or diff > 3 then
+        SoilLogger.warning("Invalid difficulty. Use 1 (Simple), 2 (Realistic), or 3 (Hardcore)")
+        return "Invalid difficulty"
+    end
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        requestSettingChange("difficulty", diff)
+        local diffNames = {[1]="Simple", [2]="Realistic", [3]="Hardcore"}
+        return string.format("Difficulty set to: %s", diffNames[diff] or tostring(diff))
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+-- ── Disease & chemical console commands ──────────────────────────────────
+
+-- Resolve a target field id from an optional argument, falling back to the field
+-- the player is currently standing on (via the HUD's detector).
+local function resolveDiseaseFieldId(arg)
+    local fid = tonumber(arg)
+    if fid then return fid end
+    local hud = g_SoilFertilityManager and g_SoilFertilityManager.soilHUD
+    if hud then
+        if hud.detectCurrentFieldId then
+            local ok, cur = pcall(function() return hud:detectCurrentFieldId() end)
+            if ok and cur and cur > 0 then return cur end
+        end
+        if hud.cachedFieldId and hud.cachedFieldId > 0 then return hud.cachedFieldId end
+    end
+    return nil
+end
+
+-- Localized display name for a disease id (falls back to a readable id).
+local function diseaseDisplayName(id)
+    if not id then return "none" end
+    local key = "sf_dis_" .. id
+    if g_i18n and g_i18n:hasText(key) then return g_i18n:getText(key) end
+    return (id:gsub("_", " "))
+end
+
+-- Localized display name for a chemical id (chemical names are international).
+local function chemDisplayName(id)
+    if not id then return "?" end
+    local key = "sf_chem_" .. id
+    if g_i18n and g_i18n:hasText(key) then return g_i18n:getText(key) end
+    return (id:gsub("_", " "))
+end
+
+function SoilSettingsGUI:consoleCommandSetDiseaseDifficulty(difficulty)
+    local diff = tonumber(difficulty)
+    if not diff or diff < 1 or diff > 3 then
+        return "Usage: SoilSetDiseaseDifficulty 1|2|3  (1=Easy, 2=Normal, 3=Hard)"
+    end
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        requestSettingChange("diseaseDifficulty", diff)
+        local names = {[1]="Easy", [2]="Normal", [3]="Hard"}
+        return string.format("Disease difficulty set to: %s", names[diff] or tostring(diff))
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandSetDisease(pressure, diseaseId)
+    local locked = bypassLockedMsg(); if locked then return locked end
+    local sfm = g_SoilFertilityManager
+    if not (sfm and sfm.soilSystem) then return "Error: Soil Mod not initialized" end
+    if not sfm.settings.diseasePressure then
+        return "Disease Pressure is disabled in settings - enable it first."
+    end
+    local p = tonumber(pressure)
+    if not p then return "Usage: SoilSetDisease <pressure 0-100> [diseaseId]  (acts on the field you're standing on)" end
+    local fid = resolveDiseaseFieldId(nil)
+    if not fid then return "Stand on a field first (or no field detected here)." end
+
+    if diseaseId and not SoilConstants.DISEASE_DEFS[diseaseId] then
+        local ids = {}
+        for _, id in ipairs(SoilConstants.DISEASE_REGISTRY_DEFAULT) do ids[#ids+1] = id end
+        return string.format("Unknown diseaseId '%s'. Omit it to auto-pick, or use one from SoilFungicides/the registry (e.g. %s).",
+            diseaseId, table.concat(ids, ", "))
+    end
+
+    local ok, dinfo = sfm.soilSystem:debugSetDisease(fid, p, diseaseId)
+    if not ok then return string.format("Could not set disease on field %d", fid) end
+    dinfo = dinfo or {}
+    -- Leave it UNSCOUTED on purpose so the discovery gate is testable: the Soil Monitor
+    -- now shows "Disease: ?" for this field until you scout it. Scout to reveal + treat.
+    return string.format(
+        "TEST: Field %d set to %.0f%% pressure (disease=%s), hidden until scouted. "
+        .. "Check the Soil Monitor (shows '?'), then run SoilScout %d (or the Scout hotkey) to reveal.",
+        fid, dinfo.pressure or p or 0, tostring(dinfo.disease or "none"), fid)
+end
+
+function SoilSettingsGUI:consoleCommandScout(fieldId)
+    local sfm = g_SoilFertilityManager
+    if not (sfm and sfm.soilSystem) then return "Error: Soil Mod not initialized" end
+    local fid = resolveDiseaseFieldId(fieldId)
+    if not fid then return "Usage: SoilScout <fieldId>  (or stand on a field)" end
+
+    -- Scouting is the deliberate reveal: it flips the discovery gate so the report
+    -- returns the full truth (and, in MP, tells the server to open the gate farm-wide).
+    local rep = sfm.soilSystem:scoutField(fid)
+    if not rep then return string.format("Field %d: no soil data", fid) end
+    if rep.enabled == false then return "Disease system is disabled (enable Disease Pressure in settings)" end
+
+    local lines = {}
+    lines[#lines+1] = string.format("=== Field %d Scouting Report ===", fid)
+    lines[#lines+1] = string.format("Crop: %s", rep.crop or "(none)")
+    lines[#lines+1] = string.format("Disease pressure: %.0f%% (%s)", rep.pressure, rep.tier)
+    if rep.fungicideActive then
+        lines[#lines+1] = string.format("Protected: %d day(s) of fungicide cover", rep.fungicideDaysLeft)
+    end
+    if rep.diseaseId then
+        lines[#lines+1] = string.format("Detected: %s (%s)", diseaseDisplayName(rep.diseaseId), rep.diseaseSci or "?")
+        if rep.recommend then
+            lines[#lines+1] = string.format("Best: %s   2nd: %s   Budget: %s",
+                chemDisplayName(rep.recommend.best),
+                chemDisplayName(rep.recommend.second),
+                chemDisplayName(rep.recommend.budget))
+            lines[#lines+1] = string.format("Treat with: SoilTreat %s %d", rep.recommend.best or "AZOXYSTROBIN", fid)
+        end
+    else
+        lines[#lines+1] = "No active infection. Scout again as pressure builds."
+    end
+    lines[#lines+1] = "================================"
+    return table.concat(lines, "\n")
+end
+
+function SoilSettingsGUI:consoleCommandTreat(chemical, fieldId)
+    local sfm = g_SoilFertilityManager
+    if not (sfm and sfm.soilSystem) then return "Error: Soil Mod not initialized" end
+    if not chemical then return "Usage: SoilTreat <chemical> [fieldId]   (see SoilFungicides for the list)" end
+    local chemId = string.upper(chemical)
+    if not SoilConstants.FUNGICIDE_CATALOG[chemId] then
+        return string.format("Unknown chemical '%s'. Run SoilFungicides for the list.", chemical)
+    end
+    local fid = resolveDiseaseFieldId(fieldId)
+    if not fid then return "Usage: SoilTreat <chemical> <fieldId>  (or stand on a field)" end
+
+    local ok, msgKey, detail = sfm.soilSystem:applyNamedFungicide(fid, chemId, { charge = true })
+    if not ok then
+        return string.format("Treatment failed (%s) on field %d", tostring(msgKey), fid)
+    end
+    detail = detail or {}
+    return string.format("Applied %s to field %d: control %.0f%%, pressure -%.0f, protected %d day(s), cost $%.0f%s",
+        chemDisplayName(chemId), fid,
+        (detail.control or 0) * 100, detail.reduction or 0, detail.protDays or 0, detail.cost or 0,
+        (detail.disease and (" vs " .. diseaseDisplayName(detail.disease)) or ""))
+end
+
+function SoilSettingsGUI:consoleCommandFungicides(diseaseId)
+    if diseaseId and SoilConstants.DISEASE_DEFS[diseaseId] then
+        local rec = SoilDiseaseSystem.recommend(diseaseId)
+        local def = SoilConstants.DISEASE_DEFS[diseaseId]
+        return string.format("%s (%s) - Best: %s | 2nd: %s | Budget: %s",
+            diseaseDisplayName(diseaseId), def.sci or "?",
+            chemDisplayName(rec.best), chemDisplayName(rec.second), chemDisplayName(rec.budget))
+    end
+    local lines = { "=== Fungicide Catalog ===" }
+    for _, id in ipairs(SoilConstants.FUNGICIDE_ORDER) do
+        local c = SoilConstants.FUNGICIDE_CATALOG[id]
+        lines[#lines+1] = string.format("%-18s  $%d/ha  T%d  %s%s",
+            id, c.costPerHa or 0, c.tier or 1, c.group or "",
+            c.seedTreatment and "  (seed)" or "")
+    end
+    lines[#lines+1] = "Apply with: SoilTreat <chemical> <fieldId>"
+    lines[#lines+1] = "========================="
+    return table.concat(lines, "\n")
+end
+
+function SoilSettingsGUI:consoleCommandSoilEnable()
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        requestSettingChange("enabled", true)
+        -- Full activation, not just soilSystem:initialize(): if the mod loaded disabled,
+        -- onMissionStarted skipped the minimap heatmap, per-crop tuning, and field-data
+        -- load too, so a bare initialize() left the monitor/layer half-dead. activateSoilSystem
+        -- brings all of it back so re-enabling mid-session needs no reload.
+        if g_SoilFertilityManager.activateSoilSystem then
+            g_SoilFertilityManager:activateSoilSystem()
+        elseif g_SoilFertilityManager.soilSystem then
+            g_SoilFertilityManager.soilSystem:initialize()
+        end
+        return "Soil & Fertilizer Mod enabled"
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandSoilDisable()
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        requestSettingChange("enabled", false)
+        return "Soil & Fertilizer Mod disabled"
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandSetFertility(enabled)
+    if enabled == nil then return "Usage: SoilSetFertility true|false" end
+    local enable = enabled:lower()
+    if enable ~= "true" and enable ~= "false" then return "Invalid value. Use 'true' or 'false'" end
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        local newVal = (enable == "true")
+        requestSettingChange("fertilitySystem", newVal)
+        return string.format("Fertility system %s", newVal and "enabled" or "disabled")
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandSetNutrients(enabled)
+    if enabled == nil then return "Usage: SoilSetNutrients true|false" end
+    local enable = enabled:lower()
+    if enable ~= "true" and enable ~= "false" then return "Invalid value. Use 'true' or 'false'" end
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        local newVal = (enable == "true")
+        requestSettingChange("nutrientCycles", newVal)
+        return string.format("Nutrient cycles %s", newVal and "enabled" or "disabled")
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandSetFertilizerCosts(enabled)
+    local locked = bypassLockedMsg(); if locked then return locked end
+    if enabled == nil then return "Usage: SoilSetFertilizerCosts true|false" end
+    local enable = enabled:lower()
+    if enable ~= "true" and enable ~= "false" then return "Invalid value. Use 'true' or 'false'" end
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        local newVal = (enable == "true")
+        requestSettingChange("fertilizerCosts", newVal)
+        return string.format("Fertilizer costs %s", newVal and "enabled" or "disabled")
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandSetNotifications(enabled)
+    if enabled == nil then return "Usage: SoilSetNotifications true|false" end
+    local enable = enabled:lower()
+    if enable ~= "true" and enable ~= "false" then return "Invalid value. Use 'true' or 'false'" end
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        local newVal = (enable == "true")
+        requestSettingChange("showNotifications", newVal)
+        return string.format("Notifications %s", newVal and "enabled" or "disabled")
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandSetSeasonalEffects(enabled)
+    if enabled == nil then return "Usage: SoilSetSeasonalEffects true|false" end
+    local enable = enabled:lower()
+    if enable ~= "true" and enable ~= "false" then return "Invalid value. Use 'true' or 'false'" end
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        local newVal = (enable == "true")
+        requestSettingChange("seasonalEffects", newVal)
+        return string.format("Seasonal effects %s", newVal and "enabled" or "disabled")
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandSetRainEffects(enabled)
+    if enabled == nil then return "Usage: SoilSetRainEffects true|false" end
+    local enable = enabled:lower()
+    if enable ~= "true" and enable ~= "false" then return "Invalid value. Use 'true' or 'false'" end
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        local newVal = (enable == "true")
+        requestSettingChange("rainEffects", newVal)
+        return string.format("Rain effects %s", newVal and "enabled" or "disabled")
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandSetPlowingBonus(enabled)
+    if enabled == nil then return "Usage: SoilSetPlowingBonus true|false" end
+    local enable = enabled:lower()
+    if enable ~= "true" and enable ~= "false" then return "Invalid value. Use 'true' or 'false'" end
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        local newVal = (enable == "true")
+        requestSettingChange("plowingBonus", newVal)
+        return string.format("Plowing bonus %s", newVal and "enabled" or "disabled")
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandDebug()
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        local newVal = not g_SoilFertilityManager.settings.debugMode
+        if not newVal then
+            -- Flush buffered debug messages to Debug/debug.xml before turning off
+            SoilLogger.flushDebugLog()
+        end
+        requestSettingChange("debugMode", newVal)
+        return string.format("Debug mode %s", newVal and "enabled" or "disabled")
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandSaveData()
+    if g_SoilFertilityManager then
+        g_SoilFertilityManager:saveSoilData()
+        SoilSettingsGUI.writeSoilExport(g_SoilFertilityManager.soilSystem)
+        return "Soil data saved"
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+--- Write a full snapshot of all field nutrient data to Debug/soil_export.xml.
+function SoilSettingsGUI.writeSoilExport(soilSystem)
+    if not soilSystem then return end
+    local base = SettingsManager and SettingsManager.getModProfileDir and SettingsManager.getModProfileDir()
+    if not base then return end
+    local xml = XMLFile.create("sf_soilExport", base .. "/Debug/soil_export.xml", "soilExport")
+    if not xml then return end
+    local day = g_currentMission and g_currentMission.environment and g_currentMission.environment.currentDay or 0
+    xml:setInt("soilExport#day", day)
+    local idx = 0
+    for fieldId, fd in pairs(soilSystem.fieldData or {}) do
+        local key = string.format("soilExport.field(%d)", idx)
+        xml:setInt  (key .. "#id",              fieldId)
+        xml:setInt  (key .. "#nitrogen",         fd.nitrogen        or 0)
+        xml:setInt  (key .. "#phosphorus",       fd.phosphorus      or 0)
+        xml:setInt  (key .. "#potassium",        fd.potassium       or 0)
+        xml:setFloat(key .. "#organicMatter",    fd.organicMatter   or 0)
+        xml:setFloat(key .. "#pH",               fd.pH              or 7.0)
+        xml:setString(key .. "#lastCrop",        fd.lastCrop        or "")
+        xml:setInt  (key .. "#lastHarvest",      fd.lastHarvest     or 0)
+        xml:setFloat(key .. "#fertilizerApplied",fd.fertilizerApplied or 0)
+        xml:setInt  (key .. "#weedPressure",     fd.weedPressure    or 0)
+        xml:setInt  (key .. "#pestPressure",     fd.pestPressure    or 0)
+        xml:setInt  (key .. "#diseasePressure",  fd.diseasePressure or 0)
+        xml:setInt  (key .. "#compaction",       fd.compaction      or 0)
+        idx = idx + 1
+    end
+    xml:setInt("soilExport#fieldCount", idx)
+    xml:save()
+    xml:delete()
+    SoilLogger.info("Soil export written: %s/Debug/soil_export.xml (%d fields)", base, idx)
+end
+
+function SoilSettingsGUI:consoleCommandShowSettings()
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        local s = g_SoilFertilityManager.settings
+        local info = string.format(
+            "=== Soil & Fertilizer Mod Settings ===\n" ..
+            "Enabled: %s\nDebug Mode: %s\nFertility System: %s\nNutrient Cycles: %s\nFertilizer Costs: %s\nDifficulty: %s\nNotifications: %s\n" ..
+            "Seasonal Effects: %s\nRain Effects: %s\nPlowing Bonus: %s\nFields Tracked: %d\n" ..
+            "================================",
+            tostring(s.enabled), tostring(s.debugMode), tostring(s.fertilitySystem),
+            tostring(s.nutrientCycles), tostring(s.fertilizerCosts),
+            s:getDifficultyName(), tostring(s.showNotifications),
+            tostring(s.seasonalEffects), tostring(s.rainEffects), tostring(s.plowingBonus),
+            g_SoilFertilityManager.soilSystem and g_SoilFertilityManager.soilSystem:getFieldCount() or 0
+        )
+        print(info)
+        return info
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandFieldInfo(fieldId)
+    local fid = tonumber(fieldId)
+    if not fid then return "Usage: SoilFieldInfo <fieldId>" end
+    if g_SoilFertilityManager and g_SoilFertilityManager.soilSystem then
+        local info = g_SoilFertilityManager.soilSystem:getFieldInfo(fid)
+        if info then
+            -- Issue #628: report N/P/K in soil-test ppm, the same unit the Soil Monitor
+            -- HUD shows. getFieldInfo returns the internal 0-100 scale; the HUD multiplies
+            -- by PPM_DISPLAY (N×3, P×0.6, K×4) and this report previously did not, so the
+            -- two surfaces disagreed on every field. pH and OM are already in real units.
+            local ppm = SoilConstants.PPM_DISPLAY or { N = 1, P = 1, K = 1 }
+            local fInfo = string.format(
+                "=== Field %d Soil Information ===\n" ..
+                "Nitrogen: %d ppm (%s)\nPhosphorus: %d ppm (%s)\nPotassium: %d ppm (%s)\n" ..
+                "Organic Matter: %.1f%%\npH: %.1f\n" ..
+                "Last Crop: %s\nDays Since Harvest: %d\nFertilizer Applied: %.0fL\n" ..
+                "Needs Fertilization: %s\n" ..
+                "================================",
+                fid,
+                math.floor(info.nitrogen.value   * ppm.N + 0.5), info.nitrogen.status,
+                math.floor(info.phosphorus.value * ppm.P + 0.5), info.phosphorus.status,
+                math.floor(info.potassium.value  * ppm.K + 0.5), info.potassium.status,
+                info.organicMatter,
+                info.pH,
+                info.lastCrop or "None",
+                info.daysSinceHarvest,
+                info.fertilizerApplied,
+                info.needsFertilization and "Yes" or "No"
+            )
+            print(fInfo)
+            SoilSettingsGUI.writeFieldDump(fid, info)
+            return fInfo
+        else
+            return "Field not found or not initialized"
+        end
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+--- Write a single field's soil data to Debug/field_dump.xml.
+function SoilSettingsGUI.writeFieldDump(fid, info)
+    local base = SettingsManager and SettingsManager.getModProfileDir and SettingsManager.getModProfileDir()
+    if not base then return end
+    local xml = XMLFile.create("sf_fieldDump", base .. "/Debug/field_dump.xml", "fieldDump")
+    if not xml then return end
+    local day = g_currentMission and g_currentMission.environment and g_currentMission.environment.currentDay or 0
+    -- Issue #628: write N/P/K in ppm to match the HUD (PPM_DISPLAY: N×3, P×0.6, K×4).
+    local ppm = SoilConstants.PPM_DISPLAY or { N = 1, P = 1, K = 1 }
+    xml:setInt("fieldDump#fieldId", fid)
+    xml:setInt("fieldDump#day",     day)
+    xml:setInt  ("fieldDump.nutrients#nitrogen",      math.floor(info.nitrogen.value   * ppm.N + 0.5))
+    xml:setString("fieldDump.nutrients#nitrogenStatus", info.nitrogen.status)
+    xml:setInt  ("fieldDump.nutrients#phosphorus",    math.floor(info.phosphorus.value * ppm.P + 0.5))
+    xml:setString("fieldDump.nutrients#phosphorusStatus", info.phosphorus.status)
+    xml:setInt  ("fieldDump.nutrients#potassium",     math.floor(info.potassium.value  * ppm.K + 0.5))
+    xml:setString("fieldDump.nutrients#potassiumStatus", info.potassium.status)
+    xml:setFloat("fieldDump.nutrients#organicMatter", info.organicMatter)
+    xml:setFloat("fieldDump.nutrients#pH",            info.pH)
+    xml:setString("fieldDump.status#lastCrop",        info.lastCrop or "")
+    xml:setInt  ("fieldDump.status#daysSinceHarvest", info.daysSinceHarvest)
+    xml:setFloat("fieldDump.status#fertilizerApplied",info.fertilizerApplied)
+    xml:setBool ("fieldDump.status#needsFertilization", info.needsFertilization)
+    xml:save()
+    xml:delete()
+    SoilLogger.info("Field dump written: %s/Debug/field_dump.xml", base)
+end
+
+function SoilSettingsGUI:consoleCommandFieldForecast(fieldId)
+    local fid = tonumber(fieldId)
+    if not fid then return "Usage: SoilFieldForecast <fieldId>" end
+    if g_SoilFertilityManager and g_SoilFertilityManager.soilSystem then
+        local info = g_SoilFertilityManager.soilSystem:getFieldInfo(fid)
+        if info then
+            local ys       = SoilConstants.YIELD_SENSITIVITY
+            local cropLower = info.lastCrop and string.lower(info.lastCrop) or nil
+
+            -- Skip non-crop fields (grass, poplar, etc.)
+            if cropLower and ys.NON_CROP_NAMES[cropLower] then
+                return string.format("Field %d: crop '%s' has no yield forecast (non-row-crop)", fid, cropLower)
+            end
+
+            local tier     = ys.CROP_TIERS[cropLower] or ys.DEFAULT_TIER
+            local tierData = ys.TIERS[tier]
+            local thresh   = ys.OPTIMAL_THRESHOLD
+
+            local nDef   = math.max(0, thresh - info.nitrogen.value)   / thresh
+            local pDef   = math.max(0, thresh - info.phosphorus.value) / thresh
+            local kDef   = math.max(0, thresh - info.potassium.value)  / thresh
+            local avgDef = (nDef + pDef + kDef) / 3
+
+            local penalty    = math.min(ys.MAX_PENALTY, avgDef * tierData.scale)
+            local penaltyPct = math.floor(penalty * 100 + 0.5)
+            -- Use getFieldUrgency so this score matches the Soil Report sort order
+            local urgency    = math.floor(g_SoilFertilityManager.soilSystem:getFieldUrgency(fid) + 0.5)
+
+            -- Recommendations
+            local recs = {}
+            if info.nitrogen.value   < thresh then table.insert(recs, "Apply Nitrogen")   end
+            if info.phosphorus.value < thresh then table.insert(recs, "Apply Phosphorus") end
+            if info.potassium.value  < thresh then table.insert(recs, "Apply Potassium")  end
+            if info.pH < 6.0                  then table.insert(recs, "Apply Lime")       end
+            if (info.weedPressure or 0) > 20  then table.insert(recs, "Apply Herbicide") end
+
+            local recStr = #recs > 0 and table.concat(recs, ", ") or "None required"
+
+            local fInfo = string.format(
+                "=== Field %d Yield Forecast ===\n" ..
+                "Crop Tier: %s (%s)\n" ..
+                "Projected Yield Penalty: %d%%\n" ..
+                "Overall Urgency Score: %d / 100\n" ..
+                "Recommendations: %s\n" ..
+                "================================",
+                fid, tierData.label, cropLower or "None",
+                penaltyPct, urgency, recStr
+            )
+            print(fInfo)
+            return fInfo
+        else
+            return "Field not found or not initialized"
+        end
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandListFields()
+    if g_SoilFertilityManager and g_SoilFertilityManager.soilSystem then
+        local sys    = g_SoilFertilityManager.soilSystem
+        local lines  = {"=== Tracked Field Soil Data ==="}
+
+        local sorted = {}
+        for fieldId, _ in pairs(sys.fieldData) do
+            table.insert(sorted, fieldId)
+        end
+        table.sort(sorted)
+
+        if #sorted == 0 then
+            table.insert(lines, "  No fields tracked yet.")
+        else
+            for _, fieldId in ipairs(sorted) do
+                local f = sys.fieldData[fieldId]
+                table.insert(lines, string.format(
+                    "  Field %d:  N=%.1f  P=%.1f  K=%.1f  pH=%.1f  OM=%.2f%%",
+                    fieldId, f.nitrogen, f.phosphorus, f.potassium, f.pH, f.organicMatter))
+            end
+        end
+
+        table.insert(lines, string.format("Total: %d field(s)", #sorted))
+        table.insert(lines, "================================")
+
+        local result = table.concat(lines, "\n")
+        print(result)
+        return result
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+function SoilSettingsGUI:consoleCommandResetSettings()
+    if g_SoilFertilityManager and g_SoilFertilityManager.settings then
+        -- Route every setting through the network layer (same path as the panel's
+        -- per-category reset). Calling settings:resetToDefaults() directly only
+        -- mutated local state on MP clients - the server never heard about it and
+        -- the client desynced until the next full sync.
+        for _, def in ipairs(SettingsSchema.definitions) do
+            requestSettingChange(def.id, def.default)
+        end
+        if g_SoilFertilityManager.soilSystem then
+            g_SoilFertilityManager.soilSystem:initialize()
+        end
+        if g_SoilFertilityManager.settingsUI then
+            g_SoilFertilityManager.settingsUI:refreshUI()
+        end
+        return "Soil Mod settings reset to default!"
+    end
+    return "Error: Soil Mod not initialized"
+end
+
+-- =========================================================
+-- SoilDrainVehicle: empty custom fill types from the current
+-- vehicle and all attached implements, with a 50% refund.
+-- =========================================================
+-- Liquid sprayers have no Dischargeable spec - vanilla FS25
+-- offers no way to drain them. This command is the escape
+-- hatch so players can switch products without wasting them.
+function SoilSettingsGUI:consoleCommandDrainVehicle()
+    local locked = bypassLockedMsg(); if locked then return locked end
+    if not g_currentMission then
+        return "Error: No active mission"
+    end
+
+    local fm = g_fillTypeManager
+    if not fm then return "Error: FillTypeManager not available" end
+
+    -- Build a set of custom fill type indices this mod manages
+    local customNames = {
+        "UREA","AMS","MAP","DAP","POTASH","COMPOST","BIOSOLIDS",
+        "CHICKEN_MANURE","PELLETIZED_MANURE","GYPSUM",
+        "UAN32","UAN28","ANHYDROUS","STARTER","LIQUIDLIME",
+        "INSECTICIDE","FUNGICIDE",
+        "LIQUID_UREA","LIQUID_AMS","LIQUID_MAP","LIQUID_DAP","LIQUID_POTASH",
+    }
+    local customSet = {}
+    local priceTable = {}
+    -- Prices match FALLBACK_PRICES in installPurchaseRefillHook
+    local fallbackPrices = {
+        UREA=1.65, AMS=1.40, MAP=1.95, DAP=1.75, POTASH=1.80,
+        COMPOST=0.60, BIOSOLIDS=0.55, CHICKEN_MANURE=0.50,
+        PELLETIZED_MANURE=0.70, GYPSUM=0.80,
+        UAN32=1.60, UAN28=1.50, ANHYDROUS=1.85, STARTER=1.70,
+        LIQUIDLIME=1.20, INSECTICIDE=1.20, FUNGICIDE=1.30,
+        LIQUID_UREA=1.70, LIQUID_AMS=1.45, LIQUID_MAP=2.00,
+        LIQUID_DAP=1.80, LIQUID_POTASH=1.85,
+    }
+    for _, name in ipairs(customNames) do
+        local idx = fm:getFillTypeIndexByName(name)
+        if idx then
+            customSet[idx] = name
+            priceTable[idx] = fallbackPrices[name] or 1.0
+        end
+    end
+
+    -- Find the controlled vehicle
+    local vehicle = nil
+    if g_localPlayer then
+        local ok, inVeh = pcall(function() return g_localPlayer:getIsInVehicle() end)
+        if ok and inVeh then
+            local ok2, v = pcall(function() return g_localPlayer:getCurrentVehicle() end)
+            if ok2 and v then vehicle = v end
+        end
+    end
+    if not vehicle and g_currentMission.controlledVehicle then
+        vehicle = g_currentMission.controlledVehicle
+    end
+    if not vehicle then
+        return "Error: No vehicle currently controlled. Enter a vehicle first."
+    end
+
+    -- Collect root vehicle + all attached implements recursively
+    local function collectVehicles(v, list)
+        table.insert(list, v)
+        local ok, impls = pcall(function() return v:getAttachedImplements() end)
+        if ok and impls then
+            for _, impl in ipairs(impls) do
+                if impl.object then
+                    collectVehicles(impl.object, list)
+                end
+            end
+        end
+    end
+    local targets = {}
+    collectVehicles(vehicle, targets)
+
+    local totalRefund  = 0
+    local totalDrained = 0
+    local report       = {}
+
+    local isServer = g_currentMission:getIsServer()
+    local farmId   = vehicle:getOwnerFarmId() or 1
+
+    for _, veh in ipairs(targets) do
+        local spec = veh.spec_fillUnit
+        if spec and spec.fillUnits then
+            for fuIdx, fillUnit in ipairs(spec.fillUnits) do
+                local currentType = fillUnit.fillType
+                if currentType and customSet[currentType] then
+                    local level = fillUnit.fillLevel or 0
+                    if level > 0 then
+                        local typeName = customSet[currentType]
+                        local refund   = level * priceTable[currentType] * 0.5
+
+                        if isServer then
+                            pcall(function()
+                                veh:addFillUnitFillLevel(farmId, fuIdx, -level, currentType, ToolType.UNDEFINED, nil)
+                            end)
+                            pcall(function()
+                                g_currentMission:addMoney(refund, farmId, MoneyType.PURCHASE_FERTILIZER, true, true)
+                            end)
+                        end
+
+                        totalDrained = totalDrained + level
+                        totalRefund  = totalRefund  + refund
+                        table.insert(report, string.format(
+                            "  %s: %.0f L/kg drained → refund $%.0f", typeName, level, refund))
+                        SoilLogger.info("SoilDrainVehicle: drained %.0f of %s, refund $%.0f",
+                            level, typeName, refund)
+                    end
+                end
+            end
+        end
+    end
+
+    if #report == 0 then
+        return "No custom fertilizer found in vehicle or attached implements."
+    end
+
+    if not isServer then
+        table.insert(report, "(Note: not host - drain logged only; run on the host for full effect)")
+    end
+
+    local summary = string.format(
+        "=== SoilDrainVehicle ===\n%s\nTotal: %.0f L/kg drained | Refund: $%.0f (50%%)\n========================",
+        table.concat(report, "\n"), totalDrained, totalRefund
+    )
+    print(summary)
+    return summary
+end
+
+function SoilSettingsGUI:consoleCommandSetState(fieldId, n, p, k, ph, om)
+    local locked = bypassLockedMsg(); if locked then return locked end
+    if not g_SoilFertilityManager or not g_SoilFertilityManager.soilSystem then
+        return "Error: Soil Mod not initialized"
+    end
+    
+    local sys = g_SoilFertilityManager.soilSystem
+    local fid = tonumber(fieldId)
+    
+    if not fid then
+        -- No args: open the custom settings panel on the admin page instead.
+        -- (The panel lives at manager.settingsPanel; settingsUI is the vanilla
+        -- settings-page injector and has no panel field.)
+        local panel = g_SoilFertilityManager.settingsPanel
+        if panel then
+            if not panel:isOpen() then
+                panel:open()
+            end
+            panel.page = "admin"
+            return "Opened settings panel. Navigate to Admin -> Set Field State."
+        end
+        return "Usage: soilSetState <fieldId> <N> <P> <K> <pH> <OM>"
+    end
+    
+    local N = tonumber(n)
+    local P = tonumber(p)
+    local K = tonumber(k)
+    local pH = tonumber(ph)
+    local OM = tonumber(om)
+    
+    if not N or not P or not K or not pH or not OM then
+        return "Usage: soilSetState <fieldId> <N> <P> <K> <pH> <OM>"
+    end
+    
+    local field = sys.fieldData[fid]
+    if not field then
+        sys:initializeField(fid, "wheat")
+        field = sys.fieldData[fid]
+        if not field then return "Error: Could not initialize field " .. tostring(fid) end
+    end
+    
+    field.nitrogen = N
+    field.phosphorus = P
+    field.potassium = K
+    field.pH = pH
+    field.organicMatter = OM
+
+    -- Refresh the in-game map overlays so the change shows immediately (#661). The HUD reads
+    -- field-average values live, but the per-cell map overlay (zoneData) and the cached
+    -- minimap GRLE kept showing the pre-change values until the next spray pass.
+    sys:refreshFieldOverlay(fid)
+    if g_SoilFertilityManager.seedGRLEFromFieldData then
+        g_SoilFertilityManager:seedGRLEFromFieldData()
+    end
+
+    local isServer = g_currentMission and g_currentMission:getIsServer()
+    if isServer then
+        g_SoilFertilityManager:saveSoilData()
+    end
+    
+    local msg = string.format("Field %d state set to N:%.0f, P:%.0f, K:%.0f, pH:%.1f, OM:%.1f", fid, N, P, K, pH, OM)
+    if not isServer then msg = msg .. " (Client only! Run on server to persist)" end
+    return msg
+end
+
+function SoilSettingsGUI:consoleCommandRecoverField(fieldId)
+    local locked = bypassLockedMsg(); if locked then return locked end
+    if not g_SoilFertilityManager or not g_SoilFertilityManager.soilSystem then
+        return "Error: Soil Mod not initialized"
+    end
+    
+    local sys = g_SoilFertilityManager.soilSystem
+    local fid = tonumber(fieldId)
+    
+    if not fid then
+        -- try to get player field
+        local function getPlayerFieldId()
+            local x, z = nil, nil
+            if g_localPlayer and g_localPlayer.rootNode then
+                local ok, wx, _, wz = pcall(getWorldTranslation, g_localPlayer.rootNode)
+                if ok and wx then x, z = wx, wz end
+            end
+            if x == nil and g_currentMission and g_currentMission.controlledVehicle then
+                local v = g_currentMission.controlledVehicle
+                if v and v.rootNode then
+                    local ok, wx, _, wz = pcall(getWorldTranslation, v.rootNode)
+                    if ok and wx then x, z = wx, wz end
+                end
+            end
+            if x == nil then return nil end
+            if g_fieldManager then
+                local ok, f = pcall(function() return g_fieldManager:getFieldAtWorldPosition(x, z) end)
+                if ok and f and f.farmland and f.farmland.id then return f.farmland.id end
+            end
+            if g_farmlandManager then
+                local ok, farmland = pcall(function() return g_farmlandManager:getFarmlandAtWorldPosition(x, z) end)
+                if ok and farmland and farmland.id and farmland.id > 0 then return farmland.id end
+            end
+            return nil
+        end
+        fid = getPlayerFieldId()
+        if not fid then
+            return "Usage: soilRecoverField <fieldId> (or stand on a field)"
+        end
+    end
+    
+    local defaults = SoilConstants and SoilConstants.FIELD_DEFAULTS or {
+        nitrogen=50, phosphorus=50, potassium=50, pH=6.5, organicMatter=5.0
+    }
+    
+    local field = sys.fieldData[fid]
+    if not field then
+        sys:initializeField(fid, "wheat")
+        field = sys.fieldData[fid]
+        if not field then return "Error: Could not initialize field " .. tostring(fid) end
+    end
+    
+    field.nitrogen = defaults.nitrogen
+    field.phosphorus = defaults.phosphorus
+    field.potassium = defaults.potassium
+    field.pH = defaults.pH
+    field.organicMatter = defaults.organicMatter
+    
+    local isServer = g_currentMission and g_currentMission:getIsServer()
+    if isServer then
+        g_SoilFertilityManager:saveSoilData()
+    end
+    
+    local msg = string.format("Field %d recovered to defaults.", fid)
+    if not isServer then msg = msg .. " (Client only! Run on server to persist)" end
+    return msg
+end
+
+--- Re-roll the starting soil profile (N/P/K/pH/OM) of every field using the current
+--- regional-variation logic. Lets existing saves pick up the 2.4.2.6 variation without
+--- starting a new game (issue #632). Crop history, money and progression are untouched.
+function SoilSettingsGUI:consoleCommandRerollFields()
+    if not g_SoilFertilityManager or not g_SoilFertilityManager.soilSystem then
+        return "Error: Soil Mod not initialized"
+    end
+
+    -- Multiplayer: only the server owns field data; a client re-roll would desync.
+    local isServer = g_currentMission and g_currentMission:getIsServer()
+    if not isServer then
+        return "Re-roll must be run on the server/host (it owns the field data)."
+    end
+
+    local count = g_SoilFertilityManager.soilSystem:rerollAllFields()
+    g_SoilFertilityManager:saveSoilData()
+
+    return string.format(
+        "Re-rolled starting soil (N, P, K, pH, OM) for %d fields and saved. " ..
+        "Fields now vary by region; reopen the soil map if it looks stale.", count)
+end
+
+function SoilSettingsGUI:consoleCommandRerollUnownedFields()
+    if not g_SoilFertilityManager or not g_SoilFertilityManager.soilSystem then
+        return "Error: Soil Mod not initialized"
+    end
+
+    -- Multiplayer: only the server owns field data; a client re-roll would desync.
+    local isServer = g_currentMission and g_currentMission:getIsServer()
+    if not isServer then
+        return "Re-roll must be run on the server/host (it owns the field data)."
+    end
+
+    local rerolled, skipped = g_SoilFertilityManager.soilSystem:rerollUnownedFields()
+    g_SoilFertilityManager:saveSoilData()
+
+    return string.format(
+        "Re-rolled starting soil for %d field(s) you don't own and saved; " ..
+        "left your %d owned field(s) untouched. Reopen the soil map if it looks stale.",
+        rerolled, skipped)
+end
+
+--- SoilAddCrop <name>
+--- Adds a custom crop to the per-crop tuning table (issue #717), seeded from the
+--- generic CROP_EXTRACTION_DEFAULT. The Crop Tuning Editor then lists it for N/P/K
+--- adjustment, and it is persisted to soilCropTuning.xml.
+function SoilSettingsGUI:consoleCommandAddCrop(name)
+    if not g_SoilFertilityManager or not g_SoilFertilityManager.cropTuning then
+        return "Error: Soil Mod not initialized"
+    end
+    if name == nil or name == "" then
+        return "Usage: SoilAddCrop <name>  (e.g. SoilAddCrop triticale)"
+    end
+
+    -- The crop tuning table feeds the server-side simulation; a client edit would
+    -- only touch its local copy and desync, so gate this to the server/host.
+    local isServer = g_currentMission and g_currentMission:getIsServer()
+    if not isServer then
+        return "SoilAddCrop must be run on the server/host (it owns the simulation)."
+    end
+
+    local ok, err = g_SoilFertilityManager.cropTuning:addCrop(name)
+    if not ok then
+        return string.format("Could not add crop '%s': %s", tostring(name), tostring(err))
+    end
+
+    local key   = name:gsub("%s+", ""):lower()
+    local rates = g_SoilFertilityManager.cropTuning:getRates(key)
+    return string.format(
+        "Added crop '%s' (N=%.2f P=%.2f K=%.2f). Open the Crop Tuning Editor to adjust it.",
+        key, rates and rates.N or 0, rates and rates.P or 0, rates and rates.K or 0)
+end
+

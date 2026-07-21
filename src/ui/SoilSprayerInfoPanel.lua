@@ -1,0 +1,759 @@
+-- =========================================================
+-- FS25 Realistic Soil & Fertilizer - Sprayer Info Panel
+-- =========================================================
+-- Renders a compact overlay showing soil nutrient levels for
+-- the nutrients the loaded fertilizer covers, whenever the
+-- player is driving a sprayer.
+--
+-- Position: free-floating, draggable via Shift+H edit mode.
+-- Default: left side of screen below the typical F1 area.
+-- Saved to sprayerPanel.xml (same dir as hud.xml).
+--
+-- Rendering: FSBaseMission.draw (always fires, not tied to F1).
+-- F1 geometry cached from InputHelpDisplay.draw for auto-anchor.
+-- =========================================================
+-- Author: TisonK
+-- =========================================================
+
+---@class SoilSprayerInfoPanel
+SoilSprayerInfoPanel = {}
+local SoilSprayerInfoPanel_mt = Class(SoilSprayerInfoPanel)
+
+-- ── Layout constants ──────────────────────────────────────
+SoilSprayerInfoPanel.GAP      = 0.003
+SoilSprayerInfoPanel.PAD      = 0.006
+SoilSprayerInfoPanel.TITLE_H  = 0.022
+SoilSprayerInfoPanel.ROW_H    = 0.022
+SoilSprayerInfoPanel.BAR_H    = 0.009
+SoilSprayerInfoPanel.FLAG_W   = 0.0018
+SoilSprayerInfoPanel.FLAG_CAP = 0.0030
+SoilSprayerInfoPanel.STAT_H   = 0.036
+
+-- Default position (bottom-left corner, used when no saved position exists)
+SoilSprayerInfoPanel.DEFAULT_X = 0.015625
+SoilSprayerInfoPanel.DEFAULT_Y = 0.520
+
+-- ── Colors ───────────────────────────────────────────────
+SoilSprayerInfoPanel.C_BG       = {0.05, 0.05, 0.05, 0.82}
+SoilSprayerInfoPanel.C_TITLE_BG = {0.10, 0.10, 0.10, 0.90}
+SoilSprayerInfoPanel.C_BORDER   = {0.20, 0.20, 0.20, 0.40}
+SoilSprayerInfoPanel.C_BAR_BG   = {0.18, 0.18, 0.18, 0.90}
+SoilSprayerInfoPanel.C_GOOD     = {0.25, 0.85, 0.25, 1.00}
+SoilSprayerInfoPanel.C_FAIR     = {0.90, 0.82, 0.18, 1.00}
+SoilSprayerInfoPanel.C_POOR     = {0.88, 0.25, 0.25, 1.00}
+SoilSprayerInfoPanel.C_LABEL    = {0.72, 0.72, 0.72, 1.00}
+SoilSprayerInfoPanel.C_VALUE    = {1.00, 1.00, 1.00, 1.00}
+SoilSprayerInfoPanel.C_DIM      = {0.52, 0.52, 0.52, 0.85}
+SoilSprayerInfoPanel.C_FLAG     = {1.00, 1.00, 0.70, 0.92}
+SoilSprayerInfoPanel.C_EDIT_HDL = {0.20, 0.60, 1.00, 0.85}
+
+-- ── Nutrient row definitions ──────────────────────────────
+local NUTRIENT_ROWS = {
+    { profileKey = "N",  fieldKey = "nitrogen",      maxVal = 100, label = "N"  },
+    { profileKey = "P",  fieldKey = "phosphorus",    maxVal = 100, label = "P"  },
+    { profileKey = "K",  fieldKey = "potassium",     maxVal = 100, label = "K"  },
+    { profileKey = "OM", fieldKey = "organicMatter", maxVal = 10,  label = "OM" },
+    { profileKey = "pH", fieldKey = "pH",            maxVal = 14,  label = "pH" },
+}
+
+-- ── Constructor ───────────────────────────────────────────
+
+function SoilSprayerInfoPanel.new(soilSystem, settings)
+    local self = setmetatable({}, SoilSprayerInfoPanel_mt)
+    self.soilSystem  = soilSystem
+    self.settings    = settings
+    self.fillOverlay = nil
+    self.initialized = false
+
+    -- Position state: nil = use default auto-anchor, non-nil = custom (saved) position
+    -- panelX/panelY = bottom-left corner (matches renderOverlay convention)
+    self.panelX = nil
+    self.panelY = nil
+
+    -- Edit mode / drag / resize state
+    self.editMode         = false
+    self.dragging         = false
+    self.dragOffsetX      = 0
+    self.dragOffsetY      = 0
+    self.resizing         = false
+    self.resizeStartX     = 0
+    self.resizeStartY     = 0
+    self.resizeStartScale = 1.0
+    self.userScale        = 1.0
+    self.movedInEditMode  = false
+    self._animTimer       = 0
+
+    -- Last rendered rect (for hit testing in edit mode)
+    self._lastPanelX = SoilSprayerInfoPanel.DEFAULT_X
+    self._lastPanelY = SoilSprayerInfoPanel.DEFAULT_Y
+    self._lastPanelW = 0.190
+    self._lastPanelH = 0.100
+
+    -- Cached F1 geometry (populated by cacheF1Geometry from InputHelpDisplay.draw hook)
+    self._f1Cache = nil
+
+    -- Field detection cache (populated by update, throttled)
+    self._detectTimer   = 0
+    self._fieldId       = nil
+    self._fieldInfo     = nil
+    -- Smoothed display values: interpolated toward _fieldInfo every frame (~400ms time constant)
+    self._smoothValues  = {}
+
+    -- Per-frame draw cache (set by update, consumed by draw to avoid per-frame API calls)
+    self._cachedSprayer = nil
+
+    return self
+end
+
+function SoilSprayerInfoPanel:initialize()
+    if self.initialized then return end
+    if createImageOverlay then
+        local ov = createImageOverlay("dataS/menu/base/graph_pixel.dds")
+        if ov and ov ~= 0 then
+            self.fillOverlay = ov
+            self.initialized = true
+            self:loadLayout()
+            SoilLogger.info("[SoilSprayerInfoPanel] Initialized")
+        else
+            SoilLogger.warning("[SoilSprayerInfoPanel] createImageOverlay failed - panel will not render")
+        end
+    end
+end
+
+function SoilSprayerInfoPanel:delete()
+    if self.fillOverlay and self.fillOverlay ~= 0 then
+        delete(self.fillOverlay)
+        self.fillOverlay = nil
+    end
+    self.initialized = false
+end
+
+-- ── Edit mode ─────────────────────────────────────────────
+
+function SoilSprayerInfoPanel:enterEditMode()
+    self.editMode        = true
+    self.dragging        = false
+    self.movedInEditMode = false
+end
+
+function SoilSprayerInfoPanel:exitEditMode()
+    self.editMode = false
+    self.dragging = false
+    self.resizing = false
+    if self.movedInEditMode then
+        self.movedInEditMode = false
+        self:saveLayout()
+    end
+end
+
+-- ── Layout persistence ────────────────────────────────────
+
+function SoilSprayerInfoPanel:getLayoutPath()
+    local base = SettingsManager and SettingsManager.getModProfileDir and SettingsManager.getModProfileDir()
+    if base then return base .. "/HUD/sprayerPanel.xml" end
+    if g_currentMission and g_currentMission.missionInfo and g_currentMission.missionInfo.savegameDirectory then
+        return g_currentMission.missionInfo.savegameDirectory .. "/FS25_SoilFertilizer_sprayerPanel.xml"
+    end
+end
+
+function SoilSprayerInfoPanel:saveLayout()
+    local path = self:getLayoutPath()
+    if not path then return end
+    local xml = XMLFile.create("sf_sprayerPanel", path, "sprayerPanelLayout")
+    if xml then
+        xml:setFloat("sprayerPanelLayout.panelX", self.panelX or SoilSprayerInfoPanel.DEFAULT_X)
+        xml:setFloat("sprayerPanelLayout.panelY", self.panelY or SoilSprayerInfoPanel.DEFAULT_Y)
+        xml:setFloat("sprayerPanelLayout.scale",  self.userScale or 1.0)
+        xml:save()
+        xml:delete()
+        SoilLogger.debug("[SoilSprayerInfoPanel] Layout saved: (%.3f, %.3f)", self.panelX or 0, self.panelY or 0)
+    end
+end
+
+function SoilSprayerInfoPanel:loadLayout()
+    local path = self:getLayoutPath()
+    if not path or not fileExists(path) then return end
+    local xml = XMLFile.load("sf_sprayerPanel", path)
+    if xml then
+        local x = xml:getFloat("sprayerPanelLayout.panelX", nil)
+        local y = xml:getFloat("sprayerPanelLayout.panelY", nil)
+        if x ~= nil and y ~= nil then
+            self.panelX = x
+            self.panelY = y
+            SoilLogger.info("[SoilSprayerInfoPanel] Layout loaded: (%.3f, %.3f)", x, y)
+        end
+        self.userScale = xml:getFloat("sprayerPanelLayout.scale", 1.0)
+        xml:delete()
+    end
+end
+
+-- ── Mouse event handler ───────────────────────────────────
+
+function SoilSprayerInfoPanel:onMouseEvent(posX, posY, isDown, isUp, button, eventUsed)
+    if not self.editMode then return false end
+
+    local px = self._lastPanelX
+    local py = self._lastPanelY
+    local pw = self._lastPanelW
+    local ph = self._lastPanelH
+    local hs = 0.015 * (self.userScale or 1.0)
+
+    -- LMB up: release drag or resize
+    if isUp and button == Input.MOUSE_BUTTON_LEFT then
+        if self.dragging or self.resizing then
+            self.dragging = false
+            self.resizing = false
+            return true
+        end
+        return false
+    end
+
+    -- Mouse move: update position while dragging
+    if self.dragging then
+        self.panelX = math.max(0, math.min(0.85, posX - self.dragOffsetX))
+        self.panelY = math.max(0.02, math.min(0.95, posY - self.dragOffsetY))
+        return true
+    end
+
+    -- Mouse move: update scale while resizing (distance-from-center approach)
+    if self.resizing then
+        local cx = px + pw * 0.5
+        local cy = py + ph * 0.5
+        local startDist = math.sqrt((self.resizeStartX - cx)^2 + (self.resizeStartY - cy)^2)
+        local currDist  = math.sqrt((posX - cx)^2 + (posY - cy)^2)
+        local delta = (currDist - startDist) * 2.5
+        self.userScale = math.max(0.5, math.min(2.5, self.resizeStartScale + delta))
+        return true
+    end
+
+    -- LMB down: resize corner (bottom-right) takes priority over drag
+    if isDown and button == Input.MOUSE_BUTTON_LEFT then
+        if posX >= (px + pw - hs) and posX <= (px + pw) and
+           posY >= py and posY <= (py + hs) then
+            self.resizing         = true
+            self.dragging         = false
+            self.resizeStartX     = posX
+            self.resizeStartY     = posY
+            self.resizeStartScale = self.userScale or 1.0
+            self.movedInEditMode  = true
+            return true
+        end
+        if posX >= px and posX <= px + pw and posY >= py and posY <= py + ph then
+            self.dragging        = true
+            self.dragOffsetX     = posX - px
+            self.dragOffsetY     = posY - py
+            self.movedInEditMode = true
+            return true
+        end
+        return false
+    end
+
+    return false
+end
+
+-- ── F1 geometry cache (called from InputHelpDisplay.draw hook) ────
+
+function SoilSprayerInfoPanel:cacheF1Geometry(displaySelf)
+    if not displaySelf then return end
+    self._f1Cache = {
+        x        = (type(displaySelf.x) == "number") and displaySelf.x or 0.015625,
+        y        = (type(displaySelf.y) == "number") and displaySelf.y or 0.9722,
+        lineBgW  = (displaySelf.lineBg and displaySelf.lineBg.width)  or 0.190,
+        lineBgH  = (displaySelf.lineBg and displaySelf.lineBg.height) or 0.023148,
+        comboBgH = (displaySelf.comboBg and type(displaySelf.comboBg.height) == "number"
+                    and displaySelf.comboBg.height > 0)
+                   and displaySelf.comboBg.height or 0.023148,
+    }
+end
+
+-- ── Sprayer helpers ───────────────────────────────────────
+
+function SoilSprayerInfoPanel:getActiveSprayer()
+    local player = g_localPlayer
+    if not player or type(player.getIsInVehicle) ~= "function" then return nil end
+    if not player:getIsInVehicle() then return nil end
+    local vehicle = player:getCurrentVehicle()
+    if not vehicle then return nil end
+    if vehicle.spec_sprayer then return vehicle end
+    local impl = vehicle.spec_attacherJoints and vehicle.spec_attacherJoints.attachedImplements
+    if impl then
+        for _, att in ipairs(impl) do
+            if att.object and att.object.spec_sprayer then return att.object end
+        end
+    end
+    return nil
+end
+
+function SoilSprayerInfoPanel:getSprayerFillType(sprayer)
+    if not sprayer then return nil end
+    local fillTypeIndex
+    local spec = sprayer.spec_sprayer
+    if spec and spec.workAreaParameters then
+        local ft = spec.workAreaParameters.sprayFillType
+        if ft and ft > 0 then fillTypeIndex = ft end
+    end
+    -- Issue #708: physical tank contents win over wap.sprayFillType (AI/CP can set the
+    -- wrong one after a headland restart); falls back to wap when the tank is empty.
+    fillTypeIndex = SoilUtils.resolveSprayerFillTypeIndex(sprayer, fillTypeIndex)
+    if not fillTypeIndex then
+        local ok, units = pcall(function() return sprayer:getFillUnits() end)
+        if ok and units then
+            for i = 1, #units do
+                local ft = sprayer:getFillUnitFillType(i)
+                if ft and ft > 0 and ft ~= FillType.UNKNOWN then
+                    fillTypeIndex = ft
+                    break
+                end
+            end
+        end
+    end
+    if not fillTypeIndex then return nil end
+    return g_fillTypeManager and g_fillTypeManager:getFillTypeByIndex(fillTypeIndex)
+end
+
+-- ── Field detection (throttled, called from update) ───────
+
+function SoilSprayerInfoPanel:update(dt)
+    self._animTimer   = self._animTimer + dt
+    self._detectTimer = self._detectTimer - dt * 0.001
+
+    -- Smooth nutrient display values toward field data every frame (~400ms time constant).
+    -- This eases field-boundary transitions instead of snapping, matching PF's UsageBuffer approach.
+    local sv    = self._smoothValues
+    local info  = self._fieldInfo
+    local alpha = 1.0 - math.exp(-dt * 0.0025)
+    for _, nd in ipairs(NUTRIENT_ROWS) do
+        if info then
+            local raw = info[nd.fieldKey]
+            local tgt = (type(raw) == "table") and (raw.value or 0) or (raw or 0)
+            local cur = sv[nd.fieldKey]
+            sv[nd.fieldKey] = (cur == nil) and tgt or (cur + (tgt - cur) * alpha)
+        else
+            sv[nd.fieldKey] = nil
+        end
+    end
+
+    if self._detectTimer > 0 then return end
+    self._detectTimer = 0.5
+
+    local sprayer = self:getActiveSprayer()
+    self._cachedSprayer = sprayer
+    if not sprayer then
+        self._fieldId   = nil
+        self._fieldInfo = nil
+        return
+    end
+
+    local x, z
+    local vehicle = g_localPlayer and
+                    type(g_localPlayer.getIsInVehicle) == "function" and
+                    g_localPlayer:getIsInVehicle() and
+                    g_localPlayer:getCurrentVehicle()
+    local posNode = (vehicle and vehicle.rootNode) or sprayer.rootNode
+    if posNode then
+        local ok, px, _, pz = pcall(getWorldTranslation, posNode)
+        if ok then x, z = px, pz end
+    end
+    if not x then
+        self._fieldId   = nil
+        self._fieldInfo = nil
+        return
+    end
+
+    local fieldId = nil
+    if g_farmlandManager then
+        local ok, farmland = pcall(function()
+            return g_farmlandManager:getFarmlandAtWorldPosition(x, z)
+        end)
+        if ok and farmland and farmland.id and farmland.id > 0 then
+            fieldId = farmland.id
+        end
+    end
+
+    self._fieldId = fieldId
+    if fieldId and self.soilSystem then
+        self._fieldInfo = self.soilSystem:getFieldInfo(fieldId, x, z)
+    else
+        self._fieldInfo = nil
+    end
+end
+
+-- ── Draw helpers ──────────────────────────────────────────
+
+function SoilSprayerInfoPanel:drawRect(x, y, w, h, c, a)
+    if not self.fillOverlay or self.fillOverlay == 0 then return end
+    setOverlayColor(self.fillOverlay, c[1], c[2], c[3], a or c[4] or 1.0)
+    renderOverlay(self.fillOverlay, x, y, w, h)
+end
+
+local function statusColor(profileKey, value)
+    local P = SoilSprayerInfoPanel
+    if profileKey == "pH" then
+        local d = math.abs(value - 6.75)
+        if d < 0.5 then return P.C_GOOD elseif d < 1.0 then return P.C_FAIR end
+        return P.C_POOR
+    end
+    if profileKey == "OM" then
+        if value >= 3.0 then return P.C_GOOD elseif value >= 1.5 then return P.C_FAIR end
+        return P.C_POOR
+    end
+    local nameMap = { N = "nitrogen", P = "phosphorus", K = "potassium" }
+    local th = SoilConstants.STATUS_THRESHOLDS and SoilConstants.STATUS_THRESHOLDS[nameMap[profileKey]]
+    if th then
+        if value >= th.fair then return P.C_GOOD
+        elseif value >= th.poor then return P.C_FAIR end
+        return P.C_POOR
+    end
+    return P.C_FAIR
+end
+
+local function targetFraction(profileKey, maxVal)
+    if profileKey == "N" then
+        local th = SoilConstants.STATUS_THRESHOLDS and SoilConstants.STATUS_THRESHOLDS.nitrogen
+        return th and (th.fair / maxVal) or (50 / maxVal)
+    elseif profileKey == "P" then
+        local th = SoilConstants.STATUS_THRESHOLDS and SoilConstants.STATUS_THRESHOLDS.phosphorus
+        return th and (th.fair / maxVal) or (40 / maxVal)
+    elseif profileKey == "K" then
+        local th = SoilConstants.STATUS_THRESHOLDS and SoilConstants.STATUS_THRESHOLDS.potassium
+        return th and (th.fair / maxVal) or (40 / maxVal)
+    elseif profileKey == "OM" then
+        return 3.0 / maxVal
+    elseif profileKey == "pH" then
+        return 6.75 / maxVal
+    end
+    return 0.6
+end
+
+-- ── Main draw (called from FSBaseMission.draw) ────────────
+
+function SoilSprayerInfoPanel:draw()
+    if not self.initialized then return end
+    if not self.settings or not self.settings.enabled then return end
+    if not g_currentMission or not g_currentMission.isRunning then return end
+    local sfm = g_SoilFertilityManager; if sfm and sfm.soilHUD and not sfm.soilHUD.visible then return end
+    if sfm and sfm.settings and sfm.settings.showSprayerInfoPanel == false then return end
+    if g_gui and (g_gui:getIsGuiVisible() or g_gui:getIsDialogVisible()) then
+        if not self.editMode then return end
+    end
+
+    -- Determine what to show (sprayer cached by update() to avoid per-frame API calls)
+    local sprayer  = self._cachedSprayer
+    local fillType = sprayer and self:getSprayerFillType(sprayer)
+    local profile  = fillType and SoilConstants.FERTILIZER_PROFILES and SoilConstants.FERTILIZER_PROFILES[fillType.name]
+
+    local activeRows = {}
+    if profile then
+        -- Find the largest nutrient value in this fertilizer's profile so we can
+        -- filter out trace nutrients (< 8% of the primary). This prevents e.g.
+        -- MAP (N=11, P=411) from showing an N bar alongside the P bar.
+        local maxProfileVal = 0
+        for _, nd in ipairs(NUTRIENT_ROWS) do
+            local v = profile[nd.profileKey] or 0
+            if v > maxProfileVal then maxProfileVal = v end
+        end
+        local threshold = maxProfileVal * 0.08
+        for _, nd in ipairs(NUTRIENT_ROWS) do
+            local v = profile[nd.profileKey] or 0
+            if v > 0 and v >= threshold then
+                table.insert(activeRows, nd)
+            end
+        end
+    end
+
+    local isActive = sprayer ~= nil and profile ~= nil and #activeRows > 0
+
+    -- Only draw when in a sprayer (or in edit mode for positioning)
+    if not self.editMode and not isActive then return end
+
+    -- Panel dimensions (scaled by userScale)
+    local sc      = self.userScale or 1.0
+    local pad     = SoilSprayerInfoPanel.PAD    * sc
+    local titleH  = SoilSprayerInfoPanel.TITLE_H * sc
+    local rowH    = SoilSprayerInfoPanel.ROW_H   * sc
+    local barH    = SoilSprayerInfoPanel.BAR_H   * sc
+    local flagW   = SoilSprayerInfoPanel.FLAG_W  * sc
+    local flagCap = SoilSprayerInfoPanel.FLAG_CAP * sc
+
+    local hasField   = self._fieldInfo ~= nil
+    local numContent = isActive and (#activeRows + (hasField and 0 or 1)) or 1
+    local statH      = (isActive and hasField) and (SoilSprayerInfoPanel.STAT_H * sc) or 0
+    local panelH     = titleH + pad + numContent * rowH + statH + pad
+    local panelW     = 0.190 * sc
+
+    -- Determine panel bottom-left corner
+    local panelX, panelBot
+    if self.panelX ~= nil then
+        -- Custom (saved/dragged) position
+        panelX  = self.panelX
+        panelBot = self.panelY
+    else
+        -- Auto-anchor: below F1 using cached geometry or defaults
+        local cache  = self._f1Cache
+        local f1X    = cache and cache.x    or SoilSprayerInfoPanel.DEFAULT_X
+        local f1Y    = cache and cache.y    or 0.9722
+        panelW       = cache and cache.lineBgW or panelW
+        local lbH    = cache and cache.lineBgH or 0.023148
+        local cbH    = cache and cache.comboBgH or lbH
+
+        local maxLines = (InputHelpDisplay and InputHelpDisplay.MAX_NUM_ELEMENTS) or 12
+        local numLines = maxLines
+        if g_inputDisplayManager then
+            local mask = g_inputBinding and g_inputBinding:getComboCommandPressedMask() or 0
+            local ok, list = pcall(function()
+                return g_inputDisplayManager:getEventHelpElements(mask, false)
+            end)
+            if ok and list and #list > 0 then
+                numLines = math.min(#list, maxLines)
+            end
+        end
+
+        local f1Bottom = f1Y - cbH - numLines * lbH
+        panelX  = f1X
+        panelBot = f1Bottom - SoilSprayerInfoPanel.GAP - panelH
+    end
+
+    local panelTop = panelBot + panelH
+
+    -- Cache for hit testing in edit mode
+    self._lastPanelX = panelX
+    self._lastPanelY = panelBot
+    self._lastPanelW = panelW
+    self._lastPanelH = panelH
+
+    -- ── Render ──────────────────────────────────────────────
+
+    -- Shadow
+    self:drawRect(panelX + 0.002*sc, panelBot - 0.002*sc, panelW, panelH, {0, 0, 0, 1}, 0.22)
+    -- Background
+    self:drawRect(panelX, panelBot, panelW, panelH, SoilSprayerInfoPanel.C_BG)
+    -- Border
+    self:drawRect(panelX, panelBot, panelW, panelH, SoilSprayerInfoPanel.C_BORDER, 0.55)
+    -- Title bar
+    self:drawRect(panelX, panelTop - titleH, panelW, titleH, SoilSprayerInfoPanel.C_TITLE_BG)
+
+    -- Edit mode chrome: pulsing border + resize handle
+    if self.editMode then
+        local pulse = 0.55 + 0.45 * math.sin(self._animTimer * 0.004)
+        local ebw = 0.002 * sc
+        setOverlayColor(self.fillOverlay, SoilSprayerInfoPanel.C_EDIT_HDL[1], SoilSprayerInfoPanel.C_EDIT_HDL[2],
+                        SoilSprayerInfoPanel.C_EDIT_HDL[3], SoilSprayerInfoPanel.C_EDIT_HDL[4] * pulse)
+        renderOverlay(self.fillOverlay, panelX,                panelBot,          ebw,    panelH)
+        renderOverlay(self.fillOverlay, panelX + panelW - ebw,  panelBot,          ebw,    panelH)
+        renderOverlay(self.fillOverlay, panelX,                panelBot,          panelW, ebw)
+        renderOverlay(self.fillOverlay, panelX,                panelTop - ebw,    panelW, ebw)
+        -- Resize handle (bottom-right corner)
+        local hs = 0.015 * sc
+        self:drawRect(panelX + panelW - hs, panelBot, hs, hs, SoilSprayerInfoPanel.C_EDIT_HDL)
+    end
+
+    -- Title text
+    local titleFontSize = 0.0095 * sc
+    local fertTitle = (fillType and (fillType.title or fillType.name)) or "Sprayer Panel"
+    local fieldStr  = ""
+    if self._fieldId then
+        local ok2, fmtStr = pcall(function() return g_i18n:getText("sf_hud_field") end)
+        fieldStr = " · " .. ((ok2 and fmtStr and not fmtStr:find("^%$l10n_"))
+                   and string.format(fmtStr, self._fieldId) or tostring(self._fieldId))
+    end
+
+    setTextBold(true)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextColor(1, 1, 1, 1)
+    renderText(panelX + pad, panelTop - titleH * 0.5 - titleFontSize * 0.5, titleFontSize,
+               fertTitle .. fieldStr)
+    setTextBold(false)
+
+    -- SF rate multiplier badge (top-right of title bar)
+    if sprayer and g_SoilFertilityManager and g_SoilFertilityManager.sprayerRateManager then
+        local mult = g_SoilFertilityManager.sprayerRateManager:getMultiplier(sprayer.id or 0)
+        local rateTxt = string.format("%.1fx", mult)
+        local rateColor = (math.abs(mult - 1.0) < 0.01)
+            and SoilSprayerInfoPanel.C_DIM
+            or  { 1.00, 0.88, 0.30, 1.00 }
+        setTextAlignment(RenderText.ALIGN_RIGHT)
+        setTextColor(unpack(rateColor))
+        renderText(panelX + panelW - pad, panelTop - titleH * 0.5 - titleFontSize * 0.5,
+                   titleFontSize, rateTxt)
+    end
+
+    -- Content rows
+    local labelW = 0.020 * sc
+    local valW   = 0.032 * sc
+    local barX   = panelX + pad + labelW
+    local barW   = panelW - pad - labelW - pad * 0.5 - valW
+    local lblSz  = 0.0085 * sc
+    local valSz  = 0.0085 * sc
+    local cy     = panelTop - titleH - pad
+
+    if not isActive then
+        -- Edit mode placeholder when not in a sprayer
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        setTextColor(unpack(SoilSprayerInfoPanel.C_DIM))
+        renderText(panelX + pad, cy - rowH + (rowH - lblSz) * 0.45, lblSz, "Active in sprayer")
+
+    elseif not hasField then
+        -- On field with sprayer but not yet detecting a field
+        local ok, msg = pcall(function() return g_i18n:getText("sf_sprayer_no_field") end)
+        local txt = (ok and msg and not msg:find("^%$l10n_")) and msg or "Drive onto a field"
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        setTextColor(unpack(SoilSprayerInfoPanel.C_DIM))
+        renderText(panelX + pad, cy - rowH + (rowH - lblSz) * 0.45, lblSz, txt)
+
+    else
+        -- Nutrient rows
+        local info = self._fieldInfo
+        for _, nd in ipairs(activeRows) do
+            local pKey    = nd.profileKey
+            local rawVal  = self._smoothValues[nd.fieldKey] or 0
+            local maxVal  = nd.maxVal
+            local rowBot  = cy - rowH
+            local barMidY = rowBot + (rowH - barH) * 0.5
+
+            setTextAlignment(RenderText.ALIGN_LEFT)
+            setTextColor(unpack(SoilSprayerInfoPanel.C_LABEL))
+            renderText(panelX + pad, rowBot + (rowH - lblSz) * 0.42, lblSz, nd.label)
+
+            -- Bar track
+            self:drawRect(barX, barMidY, barW, barH, SoilSprayerInfoPanel.C_BAR_BG)
+            -- Bar fill
+            local fillRatio = math.max(0, math.min(rawVal / maxVal, 1))
+            local barColor  = statusColor(pKey, rawVal)
+            if barW * fillRatio > 0 then
+                self:drawRect(barX, barMidY, barW * fillRatio, barH, barColor)
+            end
+            -- Finish flag at target threshold
+            local tFrac = targetFraction(pKey, maxVal)
+            local fX    = barX + barW * tFrac - flagW * 0.5
+            self:drawRect(fX, barMidY - 0.0012*sc, flagW, barH + 0.0024*sc, SoilSprayerInfoPanel.C_FLAG)
+            self:drawRect(fX + flagW, barMidY + barH * 0.35, flagCap, barH * 0.55, SoilSprayerInfoPanel.C_FLAG, 0.80)
+
+            -- Value
+            local valStr
+            if pKey == "pH" then
+                valStr = string.format("%.1f", rawVal)
+            elseif pKey == "OM" then
+                valStr = string.format("%.1f%%", rawVal)
+            else
+                valStr = string.format("%d", math.floor(rawVal + 0.5))
+            end
+            setTextAlignment(RenderText.ALIGN_RIGHT)
+            setTextColor(barColor[1], barColor[2], barColor[3], 1)
+            renderText(panelX + panelW - pad * 0.5, rowBot + (rowH - valSz) * 0.42, valSz, valStr)
+
+            cy = cy - rowH
+        end
+    end
+
+    -- ── Stats bar (coverage, session ha, field area, days since harvest) ──
+    if isActive and hasField and statH > 0 then
+        local info          = self._fieldInfo
+        local sessCov       = (info and info.sessionCoverageFraction) or 0
+        local fieldArea     = (info and info.fieldArea) or 0
+        local sessHa        = sessCov * fieldArea
+        local daysSinceHarv = (info and info.daysSinceHarvest) or 0
+
+        local sbY   = panelBot
+        local sbH   = statH
+        local cellW = panelW / 4
+        local statSz = sbH * 0.38
+        local statFs = 0.0075 * sc
+
+        -- Separator line
+        self:drawRect(panelX, sbY + sbH - 0.0015*sc, panelW, 0.0015*sc,
+                      SoilSprayerInfoPanel.C_BORDER, 0.80)
+        -- Cell dividers
+        for i = 1, 3 do
+            self:drawRect(panelX + cellW * i - 0.0008*sc, sbY + pad,
+                          0.0008*sc, sbH - pad * 2,
+                          SoilSprayerInfoPanel.C_BORDER, 0.60)
+        end
+
+        -- ── Cell 1: Coverage % + mini bar ────────────────────────
+        -- NOTE (#725): this is sessionCoverageFraction, a per-pass counter that
+        -- intentionally resets to 0 on save/reload (see SoilFertilitySystem.lua,
+        -- fix for #640). It is NOT the field's overall/daily coverage, and it does
+        -- NOT reflect nutrient/pH state. Without a caption, players read "0%"
+        -- after a reload as "my spraying got erased", when only the pass counter
+        -- restarted and applied pH/nutrients were saved correctly. The tiny
+        -- "PASS" caption below disambiguates this, mirroring the session/day
+        -- split already shown in SoilHUD.lua's coverage text.
+        local covPct = math.floor(sessCov * 100 + 0.5)
+        local covStr = string.format("%d%%", covPct)
+        local covCol = (sessCov >= 0.80) and SoilSprayerInfoPanel.C_GOOD
+                    or (sessCov >= 0.40) and SoilSprayerInfoPanel.C_FAIR
+                    or SoilSprayerInfoPanel.C_LABEL
+        local mbW  = cellW * 0.72
+        local mbH  = 0.0045 * sc
+        local mbX  = panelX + (cellW - mbW) * 0.5
+        local mbY  = sbY + sbH * 0.62
+        local mSeg = 4
+        local mGap = 0.0015 * sc
+        local mSW  = (mbW - (mSeg-1)*mGap) / mSeg
+        local mFill = sessCov * mSeg
+        for mi = 0, mSeg - 1 do
+            local msx = mbX + mi * (mSW + mGap)
+            self:drawRect(msx, mbY, mSW, mbH, SoilSprayerInfoPanel.C_BAR_BG)
+            local mfrac = math.max(0, math.min(1, mFill - mi))
+            if mfrac > 0 then
+                self:drawRect(msx, mbY, mSW * mfrac, mbH, covCol)
+            end
+        end
+        -- Tiny caption above the mini bar so the % isn't mistaken for overall
+        -- field coverage. Left as a short unlocalized abbreviation, matching
+        -- the existing precedent of hardcoded "ha" unit labels in cells 2/3.
+        local capFs = statFs * 0.55
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextColor(SoilSprayerInfoPanel.C_DIM[1], SoilSprayerInfoPanel.C_DIM[2],
+                     SoilSprayerInfoPanel.C_DIM[3], SoilSprayerInfoPanel.C_DIM[4] or 1)
+        renderText(panelX + cellW * 0.5, mbY + mbH + 0.0018*sc, capFs, "PASS")
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextColor(covCol[1], covCol[2], covCol[3], covCol[4] or 1)
+        renderText(panelX + cellW * 0.5,
+                   sbY + (sbH * 0.30 - statFs) * 0.5 + mbH + 0.003*sc, statFs, covStr)
+
+        -- ── Cell 2: Session ha sprayed ────────────────────────────
+        local cell2X    = panelX + cellW
+        local sessHaStr = string.format("%.2f ha", sessHa)
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextColor(unpack(SoilSprayerInfoPanel.C_VALUE))
+        renderText(cell2X + cellW * 0.5, sbY + (sbH * 0.35 - statFs) * 0.5, statFs, sessHaStr)
+
+        -- ── Cell 3: Field icon + total field area ─────────────────
+        local cell3X = panelX + cellW * 2
+        local ic3sz  = statSz
+        local ic3lx  = cell3X + (cellW - ic3sz) * 0.5
+        local ic3by  = sbY + sbH * 0.45
+        local ib3    = ic3sz * 0.11
+        local icm3   = ib3 * 0.70
+        self:drawRect(ic3lx,                ic3by,                ic3sz,       ib3,   SoilSprayerInfoPanel.C_LABEL, 0.80)
+        self:drawRect(ic3lx,                ic3by + ic3sz - ib3,  ic3sz,       ib3,   SoilSprayerInfoPanel.C_LABEL, 0.80)
+        self:drawRect(ic3lx,                ic3by,                ib3,         ic3sz, SoilSprayerInfoPanel.C_LABEL, 0.80)
+        self:drawRect(ic3lx + ic3sz - ib3,  ic3by,                ib3,         ic3sz, SoilSprayerInfoPanel.C_LABEL, 0.80)
+        self:drawRect(ic3lx + ib3,          ic3by + ic3sz*0.5 - icm3*0.5, ic3sz-ib3*2, icm3, SoilSprayerInfoPanel.C_LABEL, 0.40)
+        self:drawRect(ic3lx + ic3sz*0.5 - icm3*0.5, ic3by + ib3, icm3, ic3sz-ib3*2, SoilSprayerInfoPanel.C_LABEL, 0.40)
+        local areaStr = string.format("%.1f ha", fieldArea)
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextColor(unpack(SoilSprayerInfoPanel.C_VALUE))
+        renderText(cell3X + cellW * 0.5, sbY + (sbH * 0.35 - statFs) * 0.5, statFs, areaStr)
+
+        -- ── Cell 4: Calendar icon + days since last harvest ───────
+        local cell4X = panelX + cellW * 3
+        local ic4sz  = statSz
+        local ic4lx  = cell4X + (cellW - ic4sz) * 0.5
+        local ic4by  = sbY + sbH * 0.45
+        self:drawRect(ic4lx,               ic4by,               ic4sz,       ic4sz * 0.85, SoilSprayerInfoPanel.C_DIM, 0.40)
+        self:drawRect(ic4lx,               ic4by + ic4sz * 0.72, ic4sz,      ic4sz * 0.13, SoilSprayerInfoPanel.C_DIM, 0.90)
+        self:drawRect(ic4lx + ic4sz*0.22,  ic4by + ic4sz * 0.79, ic4sz*0.16, ic4sz * 0.22, SoilSprayerInfoPanel.C_BG, 1.0)
+        self:drawRect(ic4lx + ic4sz*0.62,  ic4by + ic4sz * 0.79, ic4sz*0.16, ic4sz * 0.22, SoilSprayerInfoPanel.C_BG, 1.0)
+        local dayStr = (daysSinceHarv > 0) and string.format("%dd", math.floor(daysSinceHarv)) or "--"
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextColor(SoilSprayerInfoPanel.C_DIM[1], SoilSprayerInfoPanel.C_DIM[2], SoilSprayerInfoPanel.C_DIM[3], 0.90)
+        renderText(cell4X + cellW * 0.5, sbY + (sbH * 0.35 - statFs) * 0.5, statFs, dayStr)
+    end
+
+    -- Reset text state
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextColor(1, 1, 1, 1)
+    setTextBold(false)
+end

@@ -1,0 +1,1956 @@
+-- =========================================================
+-- FS25 Realistic Soil & Fertilizer (FarmlandManager version)
+-- =========================================================
+-- Author: TisonK
+-- =========================================================
+-- COPYRIGHT NOTICE: All rights reserved.
+-- =========================================================
+---@class SoilFertilityManager
+SoilFertilityManager = {}
+local SoilFertilityManager_mt = Class(SoilFertilityManager)
+
+
+--- Create new SoilFertilityManager instance
+---@param mission table The mission object
+---@param modDirectory string Path to mod directory
+---@param modName string Name of the mod
+---@param disableGUI boolean Whether to disable GUI elements
+---@return SoilFertilityManager
+function SoilFertilityManager.new(mission, modDirectory, modName, disableGUI)
+    local self = setmetatable({}, SoilFertilityManager_mt)
+
+    self.mission = mission
+    self.modDirectory = modDirectory
+    self.modName = modName
+    self.disableGUI = disableGUI or false
+    self.lastSeenVersion = ""
+
+    -- PF detector (holds detection state; initialize() runs in the deferred init phase)
+    self.pfBridge = PrecisionFarmingBridge and PrecisionFarmingBridge:new() or nil
+    self.hasPrecisionFarming = false
+
+    -- Settings
+    if not Settings then
+        SoilLogger.error("CRITICAL: Settings not loaded - check source order in main.lua")
+        return nil
+    end
+    if not SettingsManager then
+        SoilLogger.error("CRITICAL: SettingsManager not loaded - check source order in main.lua")
+        return nil
+    end
+    self.settingsManager = SettingsManager.new()
+    self.settings = Settings.new(self.settingsManager)
+
+    -- Soil system
+    if not SoilFertilitySystem then
+        SoilLogger.error("CRITICAL: SoilFertilitySystem not loaded - mod cannot initialize")
+        if g_gui then
+            InfoDialog.show("Soil & Fertilizer Mod failed to load.\n\nCritical module 'SoilFertilitySystem' is missing.\n\nPlease reinstall the mod or check for conflicts with other mods.", nil, nil)
+        end
+        return nil
+    end
+    self.soilSystem = SoilFertilitySystem.new(self.settings)
+
+    -- Organic certification: per-field state layer over the soil substrate.
+    self.organic = OrganicCertification and OrganicCertification.new(self.soilSystem) or nil
+
+    -- Sprayer rate manager (always active - not GUI-dependent)
+    self.sprayerRateManager = SprayerRateManager.new()
+    self._autoRateTimer = 0  -- throttle timer for auto-rate updates
+
+    -- Smart Sensor manager (always active - tracks per-vehicle sensor states)
+    self.sensorManager = SoilSensorManager and SoilSensorManager.new() or nil
+
+    -- GUI initialization (client only)
+    -- Hooks are installed at file-load time in SoilSettingsUI.lua (runs once).
+    -- We just create the instance here; the hooks reference g_SoilFertilityManager.settingsUI.
+    local shouldInitGUI = not self.disableGUI and mission:getIsClient() and g_gui and not g_safeMode
+    if shouldInitGUI then
+        SoilLogger.info("Initializing GUI elements...")
+        self.settingsUI = SoilSettingsUI.new(self.settings)
+    else
+        SoilLogger.info("GUI initialization skipped (Server/Console mode)")
+        self.settingsUI = nil
+    end
+
+    -- Console commands
+    self.settingsGUI = SoilSettingsGUI.new()
+    self.settingsGUI:registerConsoleCommands()
+    if self.organic then
+        self.organic:registerConsoleCommands()
+    end
+
+    -- HUD (client only)
+    if shouldInitGUI then
+        if not SoilHUD then
+            SoilLogger.error("CRITICAL: SoilHUD not loaded - HUD will be disabled")
+            if g_gui then
+                InfoDialog.show("Soil & Fertilizer Mod: HUD module failed to load.\n\nThe mod will run without the HUD display.\n\nCore features remain active.")
+            end
+            self.soilHUD = nil
+        else
+            self.soilHUD = SoilHUD.new(self.soilSystem, self.settings)
+            SoilLogger.info("Soil HUD created")
+        end
+
+        -- Field Detail dialog (opened from PDA Screen fields list)
+        if SoilFieldDetailDialog and g_gui then
+            SoilFieldDetailDialog.register(modDirectory)
+            SoilLogger.info("Soil Field Detail dialog registered")
+        end
+
+        -- Treatment Detail dialog (opened from PDA Screen treatment list + SF_TREATMENT hotkey)
+        if SoilTreatmentDialog and g_gui then
+            SoilTreatmentDialog.register(modDirectory)
+            SoilLogger.info("Soil Treatment dialog registered")
+        end
+
+        -- Field Scout dialog (opened from the SF_SCOUT hotkey)
+        if SoilScoutDialog and g_gui then
+            SoilScoutDialog.register(modDirectory)
+            SoilLogger.info("Soil Scout dialog registered")
+        end
+
+        -- Version/changelog dialog (shown once per version on load)
+        if SoilVersionDialog and g_gui then
+            SoilVersionDialog.register(modDirectory)
+            SoilLogger.info("Soil Version dialog registered")
+        end
+
+        -- PDA help dialog (legacy - kept for backward compat)
+        if SoilHelpDialog and g_gui then
+            SoilHelpDialog.register(modDirectory)
+            SoilLogger.info("Soil Help dialog registered")
+        end
+
+        -- Multi-page field guide (opened from PDA Help button)
+        if SoilGuideDialog and g_gui then
+            SoilGuideDialog.register(modDirectory)
+            SoilLogger.info("Soil Guide dialog registered")
+        end
+
+        -- Overlay help dialog (4th sidebar button on soil map)
+        if SoilOverlayHelpDialog and g_gui then
+            SoilOverlayHelpDialog.register(modDirectory)
+            SoilLogger.info("Soil Overlay Help dialog registered")
+        end
+
+        -- Map overlay (client only)
+        if SoilMapOverlay then
+            self.soilMapOverlay = SoilMapOverlay.new(self.soilSystem, self.settings)
+            self.soilMapOverlay:initialize()
+            SoilLogger.info("Soil Map Overlay created")
+        end
+
+        -- DMV minimap heatmap layer (client only)
+        if SoilMinimapLayer then
+            self.soilMinimapLayer = SoilMinimapLayer.new(self.soilSystem, self.settings)
+            SoilLogger.info("Soil Minimap Layer created (init deferred to onMissionStarted)")
+        end
+
+
+        -- Settings panel (SHIFT+O)
+        if SoilSettingsPanel then
+            self.settingsPanel = SoilSettingsPanel.new(self.settings)
+            SoilLogger.info("Settings panel created")
+        end
+
+        -- Constants Tuning Editor (opened from admin settings page)
+        if SoilTuningPanel then
+            self.tuningPanel = SoilTuningPanel.new(self.settings)
+            SoilLogger.info("Tuning panel created")
+        end
+
+        -- Crop Tuning Editor (per-crop N/P/K, issue #717) + its data layer
+        if SoilCropTuning then
+            self.cropTuning = SoilCropTuning.new(self.settings)
+        end
+        if SoilCropTuningPanel then
+            self.cropTuningPanel = SoilCropTuningPanel.new(self.settings, self.cropTuning)
+            SoilLogger.info("Crop tuning panel created")
+        end
+
+        -- Variable Rate panel (System 3)
+        if SoilVariableRatePanel then
+            self.variableRatePanel = SoilVariableRatePanel.new(self.soilSystem, self.settings)
+            SoilLogger.info("Variable Rate panel created")
+        end
+        -- Smart Sensor panel (See & Spray status)
+        if SoilSmartSensorPanel then
+            self.smartSensorPanel = SoilSmartSensorPanel.new(self.soilSystem, self.settings)
+            SoilLogger.info("Smart Sensor panel created")
+        end
+        -- Sprayer Info panel (gap view)
+        if SoilSprayerInfoPanel then
+            self.sprayerInfoPanel = SoilSprayerInfoPanel.new(self.soilSystem, self.settings)
+            SoilLogger.info("Sprayer Info panel created")
+        end
+        -- Harvester panel (grain tank + yield info)
+        if SoilHarvesterPanel then
+            self.harvesterPanel = SoilHarvesterPanel.new(self.soilSystem, self.settings)
+            SoilLogger.info("Harvester panel created")
+        end
+
+        -- Hook PlayerInputComponent.registerActionEvents to register J/K in the PLAYER context.
+        -- PLAYER context is reused (not recreated) when the player returns on foot, so these
+        -- events persist across vehicle entry/exit cycles.
+        if self.soilHUD and PlayerInputComponent and PlayerInputComponent.registerActionEvents then
+            local originalRegisterActionEvents = PlayerInputComponent.registerActionEvents
+            self._inputHookOriginal = originalRegisterActionEvents  -- saved for cleanup in delete()
+            PlayerInputComponent.registerActionEvents = function(inputComponent, ...)
+                originalRegisterActionEvents(inputComponent, ...)
+
+                -- Only register for the local (owning) player, not for every networked player
+                if not (inputComponent.player and inputComponent.player.isOwner) then return end
+                -- Guard against double-registration across level reloads
+                if g_SoilFertilityManager and g_SoilFertilityManager.toggleHUDEventId then return end
+                if not g_SoilFertilityManager or not g_SoilFertilityManager.soilHUD then return end
+
+                -- Register J and K in PLAYER context (on-foot use).
+                -- PlayerStateDriving calls setContext("PLAYER") WITHOUT createNew=true,
+                -- so the PLAYER context is reused and our events survive vehicle transitions.
+                g_inputBinding:beginActionEventsModification(PlayerInputComponent.INPUT_CONTEXT_NAME)
+
+                local hudOk, hudId = g_inputBinding:registerActionEvent(
+                    InputAction.SF_TOGGLE_HUD, g_SoilFertilityManager,
+                    g_SoilFertilityManager.onToggleHUDInput,
+                    false, true, false, true
+                )
+                if hudOk and hudId then
+                    g_SoilFertilityManager.toggleHUDEventId = hudId
+                    SoilLogger.info("HUD toggle (J) registered in PLAYER context")
+                else
+                    SoilLogger.warning("HUD toggle (J) PLAYER registration failed")
+                end
+
+                -- Map layer cycle (Shift+M) - registered in PLAYER context only
+                -- (pause-menu map is accessible regardless of context, but the key
+                --  is intended for on-foot use; Shift+M avoids VEHICLE conflicts)
+                if g_SoilFertilityManager.soilMapOverlay then
+                    local mapOk, mapId = g_inputBinding:registerActionEvent(
+                        InputAction.SF_CYCLE_MAP_LAYER, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onCycleMapLayerInput,
+                        false, true, false, true
+                    )
+                    if mapOk and mapId then
+                        g_SoilFertilityManager.cycleMapLayerEventId = mapId
+                        g_inputBinding:setActionEventTextVisibility(mapId, false)
+                        SoilLogger.info("Map layer cycle (Shift+M) registered in PLAYER context")
+                    end
+                end
+
+                -- Settings panel (Shift+O) - registered in PLAYER context
+                if g_SoilFertilityManager.settingsPanel then
+                    local spOk, spId = g_inputBinding:registerActionEvent(
+                        InputAction.SF_OPEN_SETTINGS, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onOpenSettingsInput,
+                        false, true, false, true
+                    )
+                    if spOk and spId then
+                        g_SoilFertilityManager.settingsPanelEventId = spId
+                        g_inputBinding:setActionEventTextVisibility(spId, false)
+                        SoilLogger.info("Settings panel (Shift+O) registered in PLAYER context")
+                    end
+                end
+
+                -- HUD drag toggle (SF_HUD_DRAG, default Shift+H) - PLAYER context
+                if g_SoilFertilityManager.soilHUD then
+                    local dragOk, dragId = g_inputBinding:registerActionEvent(
+                        InputAction.SF_HUD_DRAG, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onHUDDragInput,
+                        false, true, false, true
+                    )
+                    if dragOk and dragId then
+                        g_SoilFertilityManager.hudDragEventId = dragId
+                        g_inputBinding:setActionEventTextVisibility(dragId, false)
+                        SoilLogger.info("HUD drag (Shift+H) registered in PLAYER context")
+                    end
+                end
+
+                -- Minimap zoom cycle - PLAYER context
+                if g_SoilFertilityManager.soilMapOverlay then
+                    local zoomOk, zoomId = g_inputBinding:registerActionEvent(
+                        InputAction.SF_MINIMAP_ZOOM, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onMinimapZoomInput,
+                        false, true, false, true
+                    )
+                    if zoomOk and zoomId then
+                        g_SoilFertilityManager.minimapZoomEventId = zoomId
+                        g_inputBinding:setActionEventTextVisibility(zoomId, false)
+                        SoilLogger.info("Minimap zoom registered in PLAYER context")
+                    end
+                end
+
+                -- Field scout (SF_SCOUT, default Shift+K) - PLAYER context.
+                -- Opens the Scout panel for the field you're standing on.
+                if InputAction.SF_SCOUT then
+                    local scoutOk, scoutId = g_inputBinding:registerActionEvent(
+                        InputAction.SF_SCOUT, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onScoutInput,
+                        false, true, false, true
+                    )
+                    if scoutOk and scoutId then
+                        g_SoilFertilityManager.scoutEventId = scoutId
+                        g_inputBinding:setActionEventTextVisibility(scoutId, false)
+                        SoilLogger.info("Field scout (Shift+K) registered in PLAYER context")
+                    end
+                end
+
+                -- Treatment panel (SF_TREATMENT, default Shift+T) - PLAYER context.
+                if InputAction.SF_TREATMENT then
+                    local trOk, trId = g_inputBinding:registerActionEvent(
+                        InputAction.SF_TREATMENT, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onTreatmentInput,
+                        false, true, false, true
+                    )
+                    if trOk and trId then
+                        g_SoilFertilityManager.treatmentEventId = trId
+                        g_inputBinding:setActionEventTextVisibility(trId, false)
+                        SoilLogger.info("Treatment panel (Shift+T) registered in PLAYER context")
+                    end
+                end
+
+                g_inputBinding:endActionEventsModification()
+                SoilLogger.info("PLAYER context input registration complete")
+            end
+            SoilLogger.info("PlayerInputComponent hook installed for J/K (PLAYER context)")
+        end
+
+        -- Hook InputBinding.endActionEventsModification to register our keys in VEHICLE context.
+        --
+        -- WHY this approach instead of hooking Vehicle.registerActionEvents directly:
+        -- SpecializationUtil.copyTypeFunctionsInto() copies functions to each vehicle INSTANCE
+        -- table at spawn time. After that, vehicle:registerActionEvents() resolves from the
+        -- instance table, never looking up Vehicle.registerActionEvents on the class. Any
+        -- override of Vehicle.registerActionEvents after vehicles exist is silently ignored.
+        --
+        -- Instead, we hook InputBinding.endActionEventsModification (a class method on the
+        -- InputBinding class). Every call to endActionEventsModification routes through it,
+        -- including every VEHICLE context close. We detect VEHICLE context and inject our events.
+        -- registerActionEvent's built-in dedup handles multiple calls per session gracefully.
+        if self.soilHUD and InputBinding and InputBinding.endActionEventsModification then
+            local _soilVehicleHookActive = false
+            local originalEndMod = InputBinding.endActionEventsModification
+            self._vehicleInputHookOriginal = originalEndMod
+            InputBinding.endActionEventsModification = function(binding, ignoreCheck)
+                -- Capture context name BEFORE the original resets it to NO_REGISTRATION_CONTEXT
+                local contextName = ""
+                if binding.registrationContext and
+                   binding.registrationContext ~= InputBinding.NO_REGISTRATION_CONTEXT then
+                    contextName = binding.registrationContext.name or ""
+                end
+
+                originalEndMod(binding, ignoreCheck)
+
+                -- Only act on VEHICLE context closures, and avoid re-entrancy
+                if contextName ~= Vehicle.INPUT_CONTEXT_NAME then return end
+                if _soilVehicleHookActive then return end
+                if not g_SoilFertilityManager or not g_SoilFertilityManager.soilHUD then return end
+
+                _soilVehicleHookActive = true
+
+                -- Purge any stale event IDs from a previous registration pass.
+                -- endActionEventsModification fires on every vehicle mount/seat change
+                -- (including Courseplay seat cycling). Without cleanup, duplicate
+                -- registrations accumulate - callbacks fire 2-3× per keypress and
+                -- SF_HUD_DRAG (Shift+H) toggles edit mode.
+                --
+                -- IMPORTANT: Also purge PLAYER context event IDs here. FS25's
+                -- removeActionEvent works by action slot, not strictly by context.
+                -- Removing vehicleSettingsPanelEventId / vehicleHUDEventId can
+                -- silently invalidate the PLAYER-registered slots for the same
+                -- InputActions. We nil them so the PLAYER re-registration below
+                -- can issue fresh registerActionEvent calls.
+                local mgr = g_SoilFertilityManager
+                local staleIds = {
+                    -- VEHICLE context IDs
+                    "vehicleHUDEventId",
+                    "rateUpEventId",     "rateDownEventId",
+                    "toggleAutoEventId", "vehicleSettingsPanelEventId",
+                    "vehicleHudDragEventId", "vehicleMinimapZoomEventId",
+                    "vehicleCycleMapLayerEventId",
+                    "sensorPestEventId", "sensorDiseaseEventId", "sensorNutrientEventId",
+                    "seeSprayPestEventId", "seeSprayDiseaseEventId", "seeSprayWeedEventId",
+                    "variableRateEventId",
+                    -- PLAYER context IDs (invalidated as a side-effect of the above removes)
+                    "toggleHUDEventId",
+                    "cycleMapLayerEventId", "settingsPanelEventId", "hudDragEventId",
+                    "minimapZoomEventId",
+                }
+                for _, field in ipairs(staleIds) do
+                    local oldId = mgr[field]
+                    if oldId then
+                        pcall(function() binding:removeActionEvent(oldId) end)
+                        mgr[field] = nil
+                    end
+                end
+
+                binding:beginActionEventsModification(Vehicle.INPUT_CONTEXT_NAME)
+
+                -- HUD toggle (J) in vehicle
+                local vHudOk, vHudId = binding:registerActionEvent(
+                    InputAction.SF_TOGGLE_HUD, g_SoilFertilityManager,
+                    g_SoilFertilityManager.onToggleHUDInput,
+                    false, true, false, true
+                )
+                if vHudOk and vHudId then
+                    g_SoilFertilityManager.vehicleHUDEventId = vHudId
+                    SoilLogger.debug("HUD toggle (J) registered in VEHICLE context")
+                end
+
+                -- Rate UP (])
+                local upOk, upId = binding:registerActionEvent(
+                    InputAction.SF_RATE_UP, g_SoilFertilityManager,
+                    g_SoilFertilityManager.onSprayerRateUpInput,
+                    false, true, false, true
+                )
+                if upOk and upId then
+                    g_SoilFertilityManager.rateUpEventId = upId
+                    SoilLogger.debug("Rate UP (]) registered in VEHICLE context")
+                end
+
+                -- Rate DOWN ([)
+                local downOk, downId = binding:registerActionEvent(
+                    InputAction.SF_RATE_DOWN, g_SoilFertilityManager,
+                    g_SoilFertilityManager.onSprayerRateDownInput,
+                    false, true, false, true
+                )
+                if downOk and downId then
+                    g_SoilFertilityManager.rateDownEventId = downId
+                    SoilLogger.debug("Rate DOWN ([) registered in VEHICLE context")
+                end
+
+                -- Auto toggle (Shift+L)
+                local autoOk, autoId = binding:registerActionEvent(
+                    InputAction.SF_TOGGLE_AUTO, g_SoilFertilityManager,
+                    g_SoilFertilityManager.onToggleAutoInput,
+                    false, true, false, true
+                )
+                if autoOk and autoId then
+                    g_SoilFertilityManager.toggleAutoEventId = autoId
+                    SoilLogger.debug("Auto toggle (Shift+L) registered in VEHICLE context")
+                end
+
+                -- Variable Rate toggle (System 3)
+                local vrOk, vrId = binding:registerActionEvent(
+                    InputAction.SF_VARIABLE_RATE, g_SoilFertilityManager,
+                    g_SoilFertilityManager.onVariableRateInput, false, true, false, true)
+                if vrOk and vrId then g_SoilFertilityManager.variableRateEventId = vrId end
+
+                -- Settings panel (Shift+O) in VEHICLE context
+                if g_SoilFertilityManager.settingsPanel then
+                    local vSpOk, vSpId = binding:registerActionEvent(
+                        InputAction.SF_OPEN_SETTINGS, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onOpenSettingsInput,
+                        false, true, false, true
+                    )
+                    if vSpOk and vSpId then
+                        g_SoilFertilityManager.vehicleSettingsPanelEventId = vSpId
+                        binding:setActionEventTextVisibility(vSpId, false)
+                        SoilLogger.debug("Settings panel (Shift+O) registered in VEHICLE context")
+                    end
+                end
+
+                -- HUD drag toggle (SF_HUD_DRAG, default Shift+H) - VEHICLE context
+                if g_SoilFertilityManager.soilHUD then
+                    local vDragOk, vDragId = binding:registerActionEvent(
+                        InputAction.SF_HUD_DRAG, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onHUDDragInput,
+                        false, true, false, true
+                    )
+                    if vDragOk and vDragId then
+                        g_SoilFertilityManager.vehicleHudDragEventId = vDragId
+                        binding:setActionEventTextVisibility(vDragId, false)
+                        SoilLogger.debug("HUD drag (Shift+H) registered in VEHICLE context")
+                    end
+                end
+
+                -- Minimap zoom cycle - VEHICLE context (minimap is visible while driving)
+                if g_SoilFertilityManager.soilMapOverlay then
+                    local vZoomOk, vZoomId = binding:registerActionEvent(
+                        InputAction.SF_MINIMAP_ZOOM, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onMinimapZoomInput,
+                        false, true, false, true
+                    )
+                    if vZoomOk and vZoomId then
+                        g_SoilFertilityManager.vehicleMinimapZoomEventId = vZoomId
+                        binding:setActionEventTextVisibility(vZoomId, false)
+                        SoilLogger.debug("Minimap zoom registered in VEHICLE context")
+                    end
+                end
+
+                -- Map layer cycle - VEHICLE context (#609: minimap layers visible while driving)
+                if g_SoilFertilityManager.soilMapOverlay then
+                    local vMapOk, vMapId = binding:registerActionEvent(
+                        InputAction.SF_CYCLE_MAP_LAYER, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onCycleMapLayerInput,
+                        false, true, false, true
+                    )
+                    if vMapOk and vMapId then
+                        g_SoilFertilityManager.vehicleCycleMapLayerEventId = vMapId
+                        binding:setActionEventTextVisibility(vMapId, false)
+                        SoilLogger.debug("Map layer cycle registered in VEHICLE context")
+                    end
+                end
+
+                binding:endActionEventsModification()
+
+                -- Re-register PLAYER context events. These were invalidated above when we
+                -- called removeActionEvent on the vehicle IDs for the same InputActions.
+                -- PlayerInputComponent.registerActionEvents will NOT fire again on vehicle
+                -- exit (the PLAYER context is reused, not recreated), so we must do this here.
+                binding:beginActionEventsModification(PlayerInputComponent.INPUT_CONTEXT_NAME)
+
+                local pHudOk, pHudId = binding:registerActionEvent(
+                    InputAction.SF_TOGGLE_HUD, g_SoilFertilityManager,
+                    g_SoilFertilityManager.onToggleHUDInput,
+                    false, true, false, true
+                )
+                if pHudOk and pHudId then
+                    g_SoilFertilityManager.toggleHUDEventId = pHudId
+                    SoilLogger.debug("HUD toggle (J) re-registered in PLAYER context after vehicle exit")
+                end
+
+                if g_SoilFertilityManager.soilMapOverlay then
+                    local pMapOk, pMapId = binding:registerActionEvent(
+                        InputAction.SF_CYCLE_MAP_LAYER, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onCycleMapLayerInput,
+                        false, true, false, true
+                    )
+                    if pMapOk and pMapId then
+                        g_SoilFertilityManager.cycleMapLayerEventId = pMapId
+                        binding:setActionEventTextVisibility(pMapId, false)
+                        SoilLogger.debug("Map layer cycle (Shift+M) re-registered in PLAYER context after vehicle exit")
+                    end
+                end
+
+                if g_SoilFertilityManager.settingsPanel then
+                    local pSpOk, pSpId = binding:registerActionEvent(
+                        InputAction.SF_OPEN_SETTINGS, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onOpenSettingsInput,
+                        false, true, false, true
+                    )
+                    if pSpOk and pSpId then
+                        g_SoilFertilityManager.settingsPanelEventId = pSpId
+                        binding:setActionEventTextVisibility(pSpId, false)
+                        SoilLogger.debug("Settings panel (Shift+O) re-registered in PLAYER context after vehicle exit")
+                    end
+                end
+
+                if g_SoilFertilityManager.soilHUD then
+                    local pDragOk, pDragId = binding:registerActionEvent(
+                        InputAction.SF_HUD_DRAG, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onHUDDragInput,
+                        false, true, false, true
+                    )
+                    if pDragOk and pDragId then
+                        g_SoilFertilityManager.hudDragEventId = pDragId
+                        binding:setActionEventTextVisibility(pDragId, false)
+                        SoilLogger.debug("HUD drag (Shift+H) re-registered in PLAYER context after vehicle exit")
+                    end
+                end
+
+                if g_SoilFertilityManager.soilMapOverlay then
+                    local pZoomOk, pZoomId = binding:registerActionEvent(
+                        InputAction.SF_MINIMAP_ZOOM, g_SoilFertilityManager,
+                        g_SoilFertilityManager.onMinimapZoomInput,
+                        false, true, false, true
+                    )
+                    if pZoomOk and pZoomId then
+                        g_SoilFertilityManager.minimapZoomEventId = pZoomId
+                        binding:setActionEventTextVisibility(pZoomId, false)
+                        SoilLogger.debug("Minimap zoom re-registered in PLAYER context after vehicle exit")
+                    end
+                end
+
+
+                binding:endActionEventsModification()
+                SoilLogger.debug("PLAYER context inputs restored after vehicle exit")
+
+                _soilVehicleHookActive = false
+            end
+            SoilLogger.info("InputBinding.endActionEventsModification hooked for VEHICLE context keys")
+        end
+    else
+        self.soilHUD = nil
+    end
+
+    -- Load settings
+    self.settings:load()
+
+    -- NOTE: Soil data is loaded in deferredSoilSystemInit() AFTER initialize(),
+    -- so savegameDirectory is guaranteed to be set (it's nil at constructor time on new careers).
+
+    -- Informational detection for known mod categories
+    if g_modIsLoaded then
+        for modName, _ in pairs(g_modIsLoaded) do
+            local lowerName = string.lower(tostring(modName))
+            if lowerName:find("realisticharvesting") or lowerName:find("realistic_harvesting") then
+                SoilLogger.info("RealisticHarvesting detected - harvest hooks appended safely; soil updates fire if FruitUtil still present")
+            elseif lowerName:find("croprotation") or lowerName:find("crop_rotation") then
+                SoilLogger.info("CropRotation detected - no conflict; separate crop tracking data")
+            elseif lowerName:find("bettercontracts") then
+                SoilLogger.info("BetterContracts detected - profile-based UI creation ensures no settings page corruption")
+            elseif lowerName:find("mudsystem") or lowerName:find("mud_system") or lowerName:find("mudphysic") then
+                SoilLogger.info("MudSystem/terrain mod detected - no conflict with soil nutrients")
+            end
+        end
+    end
+
+    return self
+end
+
+--- Called after mission is loaded (loadMission00Finished).
+--- Initializes HUD and settings panel - fields not yet guaranteed populated at this point.
+function SoilFertilityManager:onMissionLoaded()
+    if not self.settings.enabled then return end
+
+    local success, errorMsg = pcall(function()
+        if self.soilHUD then
+            self.soilHUD:initialize()
+        end
+
+        if self.settingsPanel then
+            self.settingsPanel:initialize()
+        end
+
+        if self.tuningPanel then
+            self.tuningPanel:initialize()
+        end
+
+        if self.cropTuningPanel then
+            self.cropTuningPanel:initialize()
+        end
+
+        if self.variableRatePanel then
+            self.variableRatePanel:initialize()
+        end
+        if self.smartSensorPanel then
+            self.smartSensorPanel:initialize()
+        end
+        if self.sprayerInfoPanel then
+            self.sprayerInfoPanel:initialize()
+        end
+        if self.harvesterPanel then
+            self.harvesterPanel:initialize()
+        end
+    end)
+
+    if not success then
+        SoilLogger.error("Error during mission load - %s", tostring(errorMsg))
+        self.settings.enabled = false
+        self.settings:save()
+    end
+end
+
+--- Bring the live soil system fully online: sim core, minimap heatmap, per-crop tuning,
+--- saved field data, and derived zone/GRLE state. onMissionStarted calls this once fields
+--- are populated; consoleCommandSoilEnable calls it too so re-enabling mid-session restores
+--- the monitor AND the minimap layer AND field data - not just the sim core. That gap is why
+--- a save that loaded with the mod disabled stayed half-dead after SoilEnable (minimap layer
+--- and field data never re-initialized). Each subsystem rebuilds its own state, so a repeat
+--- call is safe. Guarded so a subsystem error can't propagate (notably it must NOT bubble up
+--- to the load() catch that persists enabled=false).
+function SoilFertilityManager:activateSoilSystem()
+    if not self.soilSystem then return end
+
+    local ok, err = pcall(function()
+        self.soilSystem:initialize()
+
+        -- DMV minimap heatmap - must init AFTER soilSystem so layerSystem is ready
+        if self.soilMinimapLayer then
+            self.soilMinimapLayer:initialize()
+        end
+
+        -- Apply the player-editable per-crop N/P/K overrides (#717) before loading field
+        -- data, so the sim sees tuned rates from the first tick.
+        if self.cropTuning then
+            self.cropTuning:load()
+        end
+
+        self:loadSoilData()
+
+        self.soilSystem:prePopulateAllZoneData()
+        self:seedGRLEFromFieldData()
+    end)
+
+    if not ok then
+        SoilLogger.error("activateSoilSystem failed: %s", tostring(err))
+    end
+    return ok
+end
+
+--- Called when mission actually starts (Mission00.onStartMission).
+--- At this point the loading screen is gone, the player is in the world, and
+--- g_fieldManager.fields is fully populated - safe to initialize the soil system.
+function SoilFertilityManager:onMissionStarted()
+    if not self.soilSystem then return end
+
+    -- Reload settings: savegameDirectory is guaranteed set by onStartMission time.
+    -- The load() call in new() fires during Mission00.load before savegameDirectory
+    -- is available on fresh saves, so it falls back to defaults.
+    self.settings:load()
+
+    -- Auto-detect game colorblind mode (issue #539): if the player has enabled
+    -- colorblind mode in game settings, mirror that into SF's colorblind setting.
+    -- Only activate - never force-disable if the user has explicitly turned it on.
+    if not self.settings.colorblindMode and g_gameSettings then
+        local ok, gameColorblind = pcall(function()
+            return g_gameSettings:getValue("useColorblindMode")
+        end)
+        if ok and gameColorblind then
+            self.settings.colorblindMode = true
+            SoilLogger.info("Colorblind mode auto-enabled from game settings")
+        end
+    end
+
+    SoilLogger.info("Mission started - checking for Precision Farming compatibility...")
+
+    local ok, err = pcall(function()
+        -- Incompatibility check: if Precision Farming is present, disable our mod immediately.
+        if self.pfBridge then
+            self.hasPrecisionFarming = self.pfBridge:initialize()
+            if self.hasPrecisionFarming then
+                SoilLogger.warning("Precision Farming is active for this savegame. Soil & Fertilizer is not compatible with it and will disable itself.")
+                self.settings.enabled = false
+                self._disabledByPF = true  -- track that WE disabled it, not the player
+
+                -- Queue incompatibility dialog with a delay to ensure GUI is stable
+                if not self.disableGUI then
+                    SoilLogger.info("Incompatibility dialog queued (3.5s delay)")
+                    self._pendingIncompatDialog = true
+                    self._pendingIncompatDelay  = 3500
+                end
+                return
+            else
+                -- PF is absent. Re-enable only if we were the ones who disabled it
+                -- (i.e. the player didn't manually turn the mod off themselves).
+                if self._disabledByPF then
+                    SoilLogger.info("Precision Farming not detected - re-enabling Soil & Fertilizer")
+                    self.settings.enabled = true
+                    self._disabledByPF = false
+                    self.settings:save()
+                end
+            end
+        end
+
+        if not self.settings.enabled then
+            SoilLogger.info("Mod disabled in settings - skipping soil system init")
+            return
+        end
+
+        SoilLogger.info("Initializing soil system (fields guaranteed populated)...")
+        self:activateSoilSystem()
+
+        -- Version "What's new" dialog - queued AFTER activateSoilSystem (which runs
+        -- loadSoilData) so the comparison uses the SAVED lastSeenVersion. It used to be
+        -- queued before the load, which always compared
+        -- against the "" default, so the dialog reappeared on every load and the
+        -- "Don't show again" button never stuck (#665).
+        if SoilVersionDialog then
+            local modInfo = g_modManager and g_modManager:getModByName(self.modName)
+            local version = (modInfo and modInfo.version) or "?"
+            SoilLogger.info("Version check: save=%s mod=%s", tostring(self.lastSeenVersion), tostring(version))
+            if self.lastSeenVersion ~= version then
+                SoilLogger.info("New version detected - dialog queued (3s delay)")
+                self._pendingVersionDialog      = version
+                self._pendingVersionDialogDelay = 3000
+            end
+        end
+    end)
+
+    if not ok then
+        SoilLogger.error("onMissionStarted init failed: %s", tostring(err))
+    end
+
+    -- #677: schedule a one-shot re-assert of PLAYER-context input events ~2s after
+    -- load. A load-order race can leave on-foot hotkeys (notably the settings panel,
+    -- SF_OPEN_SETTINGS) unregistered in the active context until the player remaps the
+    -- key or cycles a vehicle - which matches the intermittent "shows in Controls but
+    -- won't fire until I remap" report. Re-asserting after the mission has fully loaded
+    -- (saved bindings applied) registers any event the first pass missed. Idempotent.
+    if self.soilHUD then
+        self._pendingInputReassert      = true
+        self._pendingInputReassertDelay = 2000
+    end
+end
+
+--- #677: (re)register all PLAYER-context input events. Idempotent - each event is
+--- only registered when its id field is nil, so this is safe to call repeatedly.
+--- Driven by the deferred post-load safety net (see onMissionStarted + update).
+--- Registers only in the PLAYER context and never removes anything, so it cannot
+--- invalidate VEHICLE-context slots for the same actions (see the cross-context
+--- note in the endActionEventsModification hook).
+function SoilFertilityManager:registerPlayerContextInputEvents(binding)
+    binding = binding or g_inputBinding
+    if not binding then return end
+    if not self.soilHUD then return end
+    if not (InputAction and PlayerInputComponent) then return end
+
+    local registered = 0
+    binding:beginActionEventsModification(PlayerInputComponent.INPUT_CONTEXT_NAME)
+
+    if not self.toggleHUDEventId then
+        local ok, id = binding:registerActionEvent(
+            InputAction.SF_TOGGLE_HUD, self, self.onToggleHUDInput, false, true, false, true)
+        if ok and id then self.toggleHUDEventId = id; registered = registered + 1 end
+    end
+
+    if self.soilMapOverlay and not self.cycleMapLayerEventId then
+        local ok, id = binding:registerActionEvent(
+            InputAction.SF_CYCLE_MAP_LAYER, self, self.onCycleMapLayerInput, false, true, false, true)
+        if ok and id then
+            self.cycleMapLayerEventId = id
+            binding:setActionEventTextVisibility(id, false)
+            registered = registered + 1
+        end
+    end
+
+    if self.settingsPanel and not self.settingsPanelEventId then
+        local ok, id = binding:registerActionEvent(
+            InputAction.SF_OPEN_SETTINGS, self, self.onOpenSettingsInput, false, true, false, true)
+        if ok and id then
+            self.settingsPanelEventId = id
+            binding:setActionEventTextVisibility(id, false)
+            registered = registered + 1
+        end
+    end
+
+    if self.soilHUD and not self.hudDragEventId then
+        local ok, id = binding:registerActionEvent(
+            InputAction.SF_HUD_DRAG, self, self.onHUDDragInput, false, true, false, true)
+        if ok and id then
+            self.hudDragEventId = id
+            binding:setActionEventTextVisibility(id, false)
+            registered = registered + 1
+        end
+    end
+
+    if self.soilMapOverlay and not self.minimapZoomEventId then
+        local ok, id = binding:registerActionEvent(
+            InputAction.SF_MINIMAP_ZOOM, self, self.onMinimapZoomInput, false, true, false, true)
+        if ok and id then
+            self.minimapZoomEventId = id
+            binding:setActionEventTextVisibility(id, false)
+            registered = registered + 1
+        end
+    end
+
+    binding:endActionEventsModification()
+
+    if registered > 0 then
+        SoilLogger.info("#677 input re-assert: registered %d previously-missing PLAYER event(s)", registered)
+    else
+        SoilLogger.debug("#677 input re-assert: all PLAYER events already registered")
+    end
+end
+
+-- NOTE: registerInputActions() removed.
+-- J key is now registered inside the PlayerInputComponent.registerActionEvents hook
+-- installed in SoilFertilityManager.new(). This fires at the exact moment the player's
+-- input subsystem is ready, eliminating the race condition on dedicated-server clients.
+
+-- Input callback for HUD toggle (J)
+function SoilFertilityManager:onToggleHUDInput()
+    if not (self.settings and self.settings.enabled) then return end
+    if self.soilHUD then
+        self.soilHUD:toggleVisibility()
+    end
+end
+
+-- Input callback for Settings Panel (Shift+O)
+function SoilFertilityManager:onOpenSettingsInput()
+    if not (self.settings and self.settings.enabled) then return end
+    if self.settingsPanel then
+        self.settingsPanel:toggle()
+    end
+end
+
+-- Input callback for HUD drag toggle (SF_HUD_DRAG, default Shift+H)
+function SoilFertilityManager:onHUDDragInput()
+    if not self.soilHUD then return end
+    if not self.soilHUD.visible then return end
+    if not (self.settings and self.settings.showHUD and self.settings.enabled) then return end
+    if self.soilHUD.editMode then
+        self.soilHUD:exitEditMode()
+        if self.sprayerInfoPanel then self.sprayerInfoPanel:exitEditMode() end
+        if self.harvesterPanel   then self.harvesterPanel:exitEditMode()   end
+    else
+        self.soilHUD:enterEditMode()
+        if self.sprayerInfoPanel then self.sprayerInfoPanel:enterEditMode() end
+        if self.harvesterPanel   then self.harvesterPanel:enterEditMode()   end
+    end
+end
+
+-- Input callbacks for sprayer rate up/down ([ / ] keys in VEHICLE context)
+-- Note: `self` here is the sprayer vehicle (the action event target), not SoilFertilityManager.
+-- Player-context rate callbacks (registered in PlayerInputComponent hook).
+-- `self` here is g_SoilFertilityManager.  Current vehicle is fetched via g_localPlayer.
+local function getPlayerVehicle()
+    if not g_localPlayer then return nil end
+    if type(g_localPlayer.getIsInVehicle) ~= "function" then return nil end
+    if not g_localPlayer:getIsInVehicle() then return nil end
+    return g_localPlayer:getCurrentVehicle()
+end
+
+-- Returns the fertilizer applicator relevant for rate adjustment.
+-- Checks the directly driven vehicle first; if that is not an applicator (e.g. a
+-- tractor towing a spreader), scans the attacher-joint implement tree.
+-- Mirrors the same logic in SoilHUD:getCurrentSprayer so both the HUD panel
+-- and the key callbacks always agree on which vehicle the rate belongs to.
+-- Shared helper: recursively scan the attacher-joint tree for a fertilizer applicator implement.
+-- Used by both getApplicatorVehicle and the else-branch below.
+local function scanImpls(root)
+    if not root then return nil end
+    local ok, spec = pcall(function() return root.spec_attacherJoints end)
+    if not ok or not spec then return nil end
+    local ok2, impls = pcall(function() return spec.attachedImplements end)
+    if not ok2 or not impls then return nil end
+    for _, impl in pairs(impls) do
+        local obj = impl.object
+        if obj then
+            if SoilFertilityManager.isFertilizerApplicator(obj) then
+                return obj
+            end
+            local found = scanImpls(obj)
+            if found then return found end
+        end
+    end
+    return nil
+end
+
+-- Returns the fertilizer applicator relevant for rate adjustment.
+-- Checks the directly driven vehicle first; if that is not an applicator (e.g. a
+-- tractor towing a spreader), scans the attacher-joint implement tree.
+-- Mirrors the same logic in SoilHUD:getCurrentSprayer so both the HUD panel
+-- and the key callbacks always agree on which vehicle the rate belongs to.
+-- Uses scanImpls as a shared recursive helper (hoisted above).
+local function getApplicatorVehicle()
+    local v = getPlayerVehicle()
+    if not v then return nil end
+
+    -- Direct (self-propelled): liquid sprayer, air seeder, etc.
+    if SoilFertilityManager.isFertilizerApplicator(v) then
+        -- ALSO scan for an attached implement that carries the actual product
+        -- (e.g. the Vredo DLC VT7138 where the chassis has spec_sprayer but
+        --  the slurry tank + boom is an implement sub-entity). Prefer the
+        --  implement when one exists so fill-type resolution reads the correct
+        --  physical tank (LIQUIDMANURE, not LIQUIDFERTILIZER, #728).
+        local implement = scanImpls(v)
+        return implement or v
+    end
+
+    -- Pulled implement: walk the attacher-joint tree
+    return scanImpls(v)
+end
+
+function SoilFertilityManager:onSprayerRateUpInput()
+    local vehicle = getApplicatorVehicle()
+    if not vehicle then return end
+    local rm = self.sprayerRateManager
+    if rm then
+        local newIdx = rm:cycleUp(vehicle.id)
+        SoilLogger.debug("Rate UP input: vehicle %d, new index %d (multiplier %.2f)",
+            vehicle.id, newIdx, rm:getMultiplier(vehicle.id))
+        if SoilNetworkEvents_SendSprayerRate then
+            SoilNetworkEvents_SendSprayerRate(vehicle, newIdx)
+        end
+    end
+end
+
+function SoilFertilityManager:onSprayerRateDownInput()
+    local vehicle = getApplicatorVehicle()
+    if not vehicle then return end
+    local rm = self.sprayerRateManager
+    if rm then
+        local newIdx = rm:cycleDown(vehicle.id)
+        SoilLogger.debug("Rate DOWN input: vehicle %d, new index %d (multiplier %.2f)",
+            vehicle.id, newIdx, rm:getMultiplier(vehicle.id))
+        if SoilNetworkEvents_SendSprayerRate then
+            SoilNetworkEvents_SendSprayerRate(vehicle, newIdx)
+        end
+    end
+end
+
+function SoilFertilityManager:onToggleAutoInput()
+    local vehicle = getApplicatorVehicle()
+    if not vehicle then return end
+    if not self.settings.autoRateControl then return end
+    local rm = self.sprayerRateManager
+    if rm then
+        local newState = rm:toggleAutoMode(vehicle.id)
+        if SoilNetworkEvents_SendSprayerAutoMode then
+            SoilNetworkEvents_SendSprayerAutoMode(vehicle, newState)
+        end
+    end
+end
+
+function SoilFertilityManager:onCycleMapLayerInput()
+    if self.soilMapOverlay then
+        self.soilMapOverlay:cycleLayer()
+    end
+end
+
+function SoilFertilityManager:onMinimapZoomInput()
+    if self.soilMapOverlay then
+        self.soilMapOverlay:cycleMinimapZoom()
+    end
+end
+
+--- Input callback for Field Scout (SF_SCOUT, default Shift+K).
+--- Scouts the field underfoot and shows the named disease + recommended chemical.
+function SoilFertilityManager:onScoutInput()
+    if not (self.settings and self.settings.enabled) then return end
+    if not (self.soilSystem and self.soilHUD) then return end
+
+    -- Detect the field underfoot. detectCurrentFieldId() actively probes the player's
+    -- world position (works even with the HUD hidden); cachedFieldId is the last frame's
+    -- value as a fallback. (getCurrentFieldId never existed - that was the no-op bug.)
+    local fieldId = nil
+    if self.soilHUD.detectCurrentFieldId then
+        local ok, cur = pcall(function() return self.soilHUD:detectCurrentFieldId() end)
+        if ok then fieldId = cur end
+    end
+    if (not fieldId or fieldId <= 0) and self.soilHUD.cachedFieldId then
+        fieldId = self.soilHUD.cachedFieldId
+    end
+    if fieldId and fieldId <= 0 then fieldId = nil end
+    if not fieldId then
+        if g_currentMission and g_currentMission.hud and g_currentMission.hud.showBlinkingWarning then
+            g_currentMission.hud:showBlinkingWarning(g_i18n:getText("sf_scout_no_field"), 3000)
+        end
+        return
+    end
+
+    -- The Scout hotkey is a deliberate scout: reveal the field's disease so the flash
+    -- message and the Scout dialog it opens both show the identified infection.
+    local rep = self.soilSystem:scoutField(fieldId)
+    if not rep or rep.enabled == false then return end
+
+    local function disName(id)
+        if not id then return g_i18n:getText("sf_scout_clean") end
+        local key = "sf_dis_" .. id
+        if g_i18n:hasText(key) then return g_i18n:getText(key) end
+        return (id:gsub("_", " "))
+    end
+    local function chemName(id)
+        if not id then return "?" end
+        local key = "sf_chem_" .. id
+        if g_i18n:hasText(key) then return g_i18n:getText(key) end
+        return (id:gsub("_", " "))
+    end
+
+    local msg
+    if rep.diseaseId and rep.recommend then
+        msg = string.format(g_i18n:getText("sf_scout_found"),
+            fieldId, disName(rep.diseaseId), math.floor(rep.pressure + 0.5), chemName(rep.recommend.best))
+    elseif rep.pressure and rep.pressure >= (SoilConstants.DISEASE_PRESSURE.LOW or 20) then
+        msg = string.format(g_i18n:getText("sf_scout_pressure"), fieldId, math.floor(rep.pressure + 0.5))
+    else
+        msg = string.format(g_i18n:getText("sf_scout_healthy"), fieldId)
+    end
+
+    -- Open the dedicated Scout panel for this field (disease readout + fungicide
+    -- selector + Apply). Falls back to a quick flash if the dialog is unavailable.
+    if SoilScoutDialog and SoilScoutDialog.show then
+        SoilScoutDialog.show(fieldId)
+    elseif g_currentMission and g_currentMission.hud and g_currentMission.hud.showBlinkingWarning then
+        g_currentMission.hud:showBlinkingWarning(msg, 5000)
+    end
+    SoilLogger.info("[Scout] %s", msg)
+end
+
+--- Input callback for the Treatment prescription panel (SF_TREATMENT, default Shift+T).
+--- Opens the soil/fertilizer treatment advice dialog for the field underfoot.
+function SoilFertilityManager:onTreatmentInput()
+    if not (self.settings and self.settings.enabled) then return end
+    if not (self.soilSystem and self.soilHUD) then return end
+
+    local fieldId = nil
+    if self.soilHUD.detectCurrentFieldId then
+        local ok, cur = pcall(function() return self.soilHUD:detectCurrentFieldId() end)
+        if ok then fieldId = cur end
+    end
+    if (not fieldId or fieldId <= 0) and self.soilHUD.cachedFieldId then
+        fieldId = self.soilHUD.cachedFieldId
+    end
+    if not fieldId or fieldId <= 0 then
+        if g_currentMission and g_currentMission.hud and g_currentMission.hud.showBlinkingWarning then
+            g_currentMission.hud:showBlinkingWarning(g_i18n:getText("sf_scout_no_field"), 3000)
+        end
+        return
+    end
+
+    if SoilTreatmentDialog and SoilTreatmentDialog.show then
+        SoilTreatmentDialog.show(fieldId)
+    end
+end
+
+-- ── Smart Sensor toggle callbacks ────────────────────────
+
+local function getSensorVehicle()
+    local player = g_localPlayer
+    if not player or type(player.getIsInVehicle) ~= "function" then return nil end
+    if not player:getIsInVehicle() then return nil end
+    local v = player:getCurrentVehicle()
+    if not v then return nil end
+    if v.spec_sprayer then return v end
+    local impl = v.spec_attacherJoints and v.spec_attacherJoints.attachedImplements
+    if impl then
+        for _, att in ipairs(impl) do
+            if att.object and att.object.spec_sprayer then return att.object end
+        end
+    end
+    return nil
+end
+
+local function showSensorMsg(name, on)
+    local stateKey = on and "sf_sensor_state_on" or "sf_sensor_state_off"
+    local txt = name .. ": " .. (g_i18n and g_i18n:getText(stateKey) or (on and "ON" or "OFF"))
+    if g_currentMission and g_currentMission.hud and g_currentMission.hud.showBlinkingWarning then
+        g_currentMission.hud:showBlinkingWarning(txt, 2000)
+    end
+end
+
+-- ── System 3: Variable Rate input callback ─────────────────
+
+function SoilFertilityManager:onVariableRateInput()
+    local vehicle = getSensorVehicle()
+    if not vehicle or not self.sensorManager then return end
+    local newState = self.sensorManager:toggleVariableRate(vehicle.id)
+    showSensorMsg(g_i18n and g_i18n:getText("sf_var_rate_label") or "Variable Rate", newState)
+    SoilLogger.debug("[VariableRate] %s for vehicle %d", newState and "ON" or "OFF", vehicle.id)
+end
+
+
+--- Helper function to determine if a vehicle is a fertilizer applicator (sprayer, spreader, planter)
+--- This includes vehicles with spec_sprayer or vehicles with fill units whose SUPPORTED fill types
+--- include any type belonging to the mod's SPREADER or SPRAYER categories.
+---
+--- FIX (Issue #1 / Issue #2):
+---   Previously this checked fillUnit.fillTypeIndex (the *currently loaded* fill type) and
+---   workArea:getIsActive() (only true while physically working a field). Both are always wrong
+---   at vehicle-enter time:
+---     - fillTypeIndex is 0/FT_UNKNOWN when the spreader is empty → category check fails → no rate UI
+---     - getIsActive() is always false at enter time → entire spreader branch was dead code
+---   The fix iterates fillUnit.supportedFillTypes (the static set of types the fill unit can hold,
+---   registered at mission load time) and removes the isWorkAreaActive gate entirely.
+---   This correctly identifies spreaders as fertilizer applicators regardless of their current
+---   fill level, which also resolves the fill-acceptance detection used downstream.
+---@param vehicle table The vehicle object to check
+---@return boolean True if the vehicle is a fertilizer applicator, false otherwise.
+function SoilFertilityManager.isFertilizerApplicator(vehicle)
+    if not vehicle then
+        return false
+    end
+
+    -- Only cache positive results. Caching false during mission load (before
+    -- specializations initialize) permanently marks implements as non-applicators
+    -- for the entire session. Re-evaluate until we get a confirmed true.
+    if vehicle._sfIsApplicator == true then
+        return true
+    end
+
+    local isApplicator = false
+
+    -- Fast path: check for dedicated applicator specializations.
+    -- All of these are set at vehicle load time and are always reliable even when empty.
+    --   spec_sprayer              → liquid sprayers (Patriot 50, anhydrous applicators, etc.)
+    --   spec_manureSpreader       → solid/liquid manure spreaders, lime spreaders
+    --   spec_slurryTanker         → slurry / liquid manure tankers
+    --   spec_limeSpreader         → dedicated lime spreader spec (some mods)
+    --   spec_fertilizingCultivator  → cultivators that also apply fertilizer/herbicide
+    --   spec_fertilizingSowingMachine → seeders that apply starter fertilizer in-furrow
+    --   spec_manureBarrel         → backpack/small barrel sprayers
+    if vehicle.spec_sprayer
+    or vehicle.spec_manureSpreader
+    or vehicle.spec_slurryTanker
+    or vehicle.spec_limeSpreader
+    or vehicle.spec_fertilizingCultivator
+    or vehicle.spec_fertilizingSowingMachine
+    or vehicle.spec_manureBarrel then
+        isApplicator = true
+    else
+        -- Slow path: applicators whose specialization we don't directly recognize.
+        -- Checks whether any supported fill type is one our system tracks in FERTILIZER_PROFILES.
+        --
+        -- IMPORTANT guard: also require spec_workArea.
+        -- All implements that ACTIVELY apply material to the ground have spec_workArea
+        -- (sprayers, spreaders, cultivators, seeders). Transport wagons, grain trailers,
+        -- overload belts, and auger wagons do NOT have spec_workArea even when they
+        -- support fill types like LIME or POTASH (e.g., via category mods like
+        -- FS25_0_THDefaultTypes adding LIME to the BULK fill type category).
+        -- This guard eliminates false positives from transport equipment.
+        if vehicle.spec_workArea and vehicle.spec_fillUnit and g_fillTypeManager then
+            local fillUnits = vehicle.spec_fillUnit.fillUnits
+            if fillUnits then
+                for _, fillUnit in ipairs(fillUnits) do
+                    if fillUnit.supportedFillTypes then
+                        for fillTypeIndex, supported in pairs(fillUnit.supportedFillTypes) do
+                            if supported then
+                                local ft = g_fillTypeManager:getFillTypeByIndex(fillTypeIndex)
+                                if ft and ft.name and SoilConstants.FERTILIZER_PROFILES[ft.name] then
+                                    isApplicator = true
+                                    break
+                                end
+                            end
+                        end
+                    end
+                    if isApplicator then break end
+                end
+            end
+        end
+    end
+
+    vehicle._sfIsApplicator = isApplicator
+    return isApplicator
+end
+
+--- Save soil data to XML file
+--- Only runs on server in multiplayer, always in singleplayer
+--- Saves to {savegame}/soilData.xml
+function SoilFertilityManager:saveSoilData()
+    if not self.soilSystem then
+        SoilLogger.error("saveSoilData: soilSystem is nil")
+        return
+    end
+    if not g_currentMission or not g_currentMission.missionInfo then
+        SoilLogger.error("saveSoilData: missionInfo is nil")
+        return
+    end
+
+    local savegamePath = g_currentMission.missionInfo.savegameDirectory
+    if not savegamePath then
+        SoilLogger.error("saveSoilData: savegameDirectory is nil")
+        return
+    end
+
+    -- Count fields with data
+    local fieldCount = 0
+    if self.soilSystem.fieldData then
+        for _ in pairs(self.soilSystem.fieldData) do fieldCount = fieldCount + 1 end
+    end
+
+    local xmlPath = savegamePath .. "/soilData.xml"
+    local xmlFile = createXMLFile("soilData", xmlPath, "soilData")
+
+    if xmlFile then
+        self.soilSystem:saveToXMLFile(xmlFile, "soilData")
+        -- FieldSentry (#651): persist the player's manual blacklist alongside soil data.
+        if FieldSentry_API then FieldSentry_API.saveToXMLFile(xmlFile, "soilData.fieldSentry") end
+        setXMLString(xmlFile, "soilData#lastSeenVersion", self.lastSeenVersion or "")
+        saveXMLFile(xmlFile)
+        delete(xmlFile)
+        SoilLogger.info("Soil data saved to %s (%d fields)", xmlPath, fieldCount)
+    else
+        SoilLogger.error("Failed to create XML file for save: %s", xmlPath)
+    end
+end
+
+--- Load soil data from XML file
+--- Reads from {savegame}/soilData.xml if exists
+--- Falls back to defaults if file not found
+function SoilFertilityManager:loadSoilData()
+    if not self.soilSystem then
+        SoilLogger.error("loadSoilData: soilSystem is nil")
+        return
+    end
+    if not g_currentMission or not g_currentMission.missionInfo then
+        SoilLogger.error("loadSoilData: missionInfo is nil")
+        return
+    end
+
+    -- StateLedger (bedrock): when installed and it delivered an actual soil block,
+    -- it is the load source of truth. On a new save, or the first load after
+    -- installing the ledger onto an existing save, it delivers nothing, so we fall
+    -- through and import the existing soilData.xml (which the ledger then carries
+    -- forward). soilData.xml is still written every save as a safety copy.
+    if SoilStateLedgerBridge and SoilStateLedgerBridge.hasLedgerState() then
+        SoilStateLedgerBridge.applyState(self)
+        local fieldCount = 0
+        if self.soilSystem.fieldData then
+            for _ in pairs(self.soilSystem.fieldData) do fieldCount = fieldCount + 1 end
+        end
+        SoilLogger.info("Soil data loaded from StateLedger (%d fields)", fieldCount)
+        return
+    end
+
+    local savegamePath = g_currentMission.missionInfo.savegameDirectory
+    if not savegamePath then
+        SoilLogger.warning("loadSoilData: savegameDirectory not set yet (new career or early load) - starting with defaults")
+        return
+    end
+
+    local xmlPath = savegamePath .. "/soilData.xml"
+    if fileExists(xmlPath) then
+        local xmlFile = loadXMLFile("soilData", xmlPath)
+        if xmlFile then
+            self.soilSystem:loadFromXMLFile(xmlFile, "soilData")
+            -- FieldSentry (#651): restore the manual blacklist (no-op if none saved).
+            if FieldSentry_API then FieldSentry_API.loadFromXMLFile(xmlFile, "soilData.fieldSentry") end
+            self.lastSeenVersion = getXMLString(xmlFile, "soilData#lastSeenVersion") or ""
+            delete(xmlFile)
+            local fieldCount = 0
+            if self.soilSystem.fieldData then
+                for _ in pairs(self.soilSystem.fieldData) do fieldCount = fieldCount + 1 end
+            end
+            SoilLogger.info("Soil data loaded from %s (%d fields)", xmlPath, fieldCount)
+        else
+            SoilLogger.error("loadSoilData: loadXMLFile returned nil for: %s", xmlPath)
+        end
+    else
+        SoilLogger.info("No saved soil data found at %s, using defaults", xmlPath)
+        -- Fresh start: scanFields already seeded fieldData from GRLE layers (if available).
+        -- Push that data to the density map layers now so the PDA DMV overlay and minimap
+        -- heatmap show real values immediately rather than after the first fertilizer event.
+        -- GRLE minimap heatmap fills in per-pixel from sprayer events.
+        -- No bulk AABB seed here - see SoilFertilitySystem.lua loadFromXMLFile note.
+    end
+end
+
+-- Seed all GRLE layers (including N/P/K/pH/OM) with the current fieldData values
+-- so the DMV minimap heatmap shows a full field heatmap on session start.
+-- Called once after loadSoilData() has populated fieldData.
+function SoilFertilityManager:seedGRLEFromFieldData()
+    local soilSys = self.soilSystem
+    if not soilSys then return end
+    local layerSys = soilSys.layerSystem
+    if not layerSys or not layerSys.available then return end
+    if g_dedicatedServer then return end
+
+    local fieldData = soilSys.fieldData
+    if not fieldData then return end
+
+    -- Build a farmland-id → Field lookup once so the per-field loop is O(n), not O(n²).
+    -- On large maps (200+ fields) the old nested ipairs scan blocked the main thread
+    -- long enough to cause an apparent crash/freeze at ~40% map load (#583).
+    local farmlandToField = {}
+    if g_fieldManager and g_fieldManager.fields then
+        for _, f in ipairs(g_fieldManager.fields) do
+            if f and f.farmland then
+                farmlandToField[f.farmland.id] = f
+            end
+        end
+    end
+
+    local count = 0
+    for fieldId, field in pairs(fieldData) do
+        local fsField = farmlandToField[fieldId]
+        if fsField then
+            layerSys:writeFieldToLayers(fieldId, field, fsField)
+            count = count + 1
+        end
+    end
+
+    if self.soilMinimapLayer then
+        self.soilMinimapLayer:markDirty()
+    end
+
+    SoilLogger.info("GRLE startup seed complete: %d field(s) seeded to all layers", count)
+end
+
+--- Update loop called every frame
+---@param dt number Delta time in milliseconds
+function SoilFertilityManager:update(dt)
+    -- Deferred fill type registration retry (dedicated server timing fix: #431)
+    -- Also re-patches ALL vehicles every frame until all custom types are resolvable,
+    -- so modded maps that shift fill-type indices (e.g. Carpathian Countryside, #727)
+    -- are handled without depending on _sprayTypesComplete.
+    if self.soilSystem and self.soilSystem.hookManager then
+        self._deferredRetryCount = (self._deferredRetryCount or 0) + 1
+        if self._deferredRetryCount <= 120 then
+            local hm = self.soilSystem.hookManager
+            hm:registerCustomSprayTypes()
+            hm:reapplyFillUnitPatch()
+            hm:reapplyEffectTypeRemap()
+            hm:patchExistingSilos()
+            if hm._sprayTypesComplete then
+                if self._deferredRetryCount > 1 then
+                    SoilLogger.info("[DeferredInit] Fill-type re-patch complete on retry #%d", self._deferredRetryCount)
+                end
+                self._deferredRetryCount = 121  -- stop retrying once complete
+            end
+        elseif self._deferredRetryCount == 122 then
+            SoilLogger.warning("[DeferredInit] Fill types still unavailable after 120 retries - dedicated server or modded map may have incomplete fill type loading")
+            self.soilSystem.hookManager._sprayTypesComplete = true  -- stop retrying
+        end
+    end
+
+    -- Deferred incompatibility dialog (Precision Farming)
+    if self._pendingIncompatDialog then
+        self._pendingIncompatDelay = (self._pendingIncompatDelay or 0) - dt
+        if self._pendingIncompatDelay <= 0 then
+            self._pendingIncompatDialog = nil
+            self._pendingIncompatDelay  = nil
+            if g_gui then
+                SoilLogger.info("Showing incompatibility dialog (PF detected)")
+                InfoDialog.show(g_i18n:getText("sf_incompatibility_pf_text"))
+            end
+        end
+    end
+
+    -- Deferred version dialog - fired 3s after mission start so the GUI is stable.
+    -- Must run BEFORE the settings.enabled guard so it shows even when mod is disabled.
+    if self._pendingVersionDialog then
+        self._pendingVersionDialogDelay = (self._pendingVersionDialogDelay or 0) - dt
+        if self._pendingVersionDialogDelay <= 0 then
+            local ver = self._pendingVersionDialog
+            self._pendingVersionDialog      = nil
+            self._pendingVersionDialogDelay = nil
+            SoilLogger.info("Showing version dialog for %s", ver)
+            SoilVersionDialog.show(ver)
+        end
+    end
+
+    -- #677: one-shot PLAYER-context input re-assert after load settles. Runs before
+    -- the enabled guard so on-foot hotkeys are restored even while the mod is toggled
+    -- off (the settings panel is how the player turns it back on).
+    if self._pendingInputReassert then
+        self._pendingInputReassertDelay = (self._pendingInputReassertDelay or 0) - dt
+        if self._pendingInputReassertDelay <= 0 then
+            self._pendingInputReassert      = nil
+            self._pendingInputReassertDelay = nil
+            self:registerPlayerContextInputEvents(g_inputBinding)
+        end
+    end
+
+    -- ── MANDATORY GUARD: Mod must be enabled ──────────────────
+    if not (self.settings and self.settings.enabled) then
+        return
+    end
+
+    -- Always update soil system (server side)
+    if self.soilSystem then
+        self.soilSystem:update(dt)
+    end
+
+    -- DMV minimap heatmap async build cycle (client only)
+    if self.soilMinimapLayer and self.soilMapOverlay then
+        self.soilMinimapLayer:update(dt, self.soilMapOverlay)
+    end
+
+    -- Minimap zoom smooth interpolation
+    if self.soilMapOverlay then
+        self.soilMapOverlay:updateMinimapZoom(dt)
+    end
+
+    -- FIX: Only update HUD if it exists (client side only)
+    if self.soilHUD then
+        -- Add pcall to prevent crashes if HUD has issues
+        local success, err = pcall(function()
+            self.soilHUD:update(dt)
+        end)
+        if not success then
+            SoilLogger.warning("HUD update error: %s", tostring(err))
+        end
+    end
+
+    -- Settings panel camera-lock and cursor keepalive
+    if self.settingsPanel then
+        self.settingsPanel:update()
+    end
+
+    -- Tuning panel camera-lock and cursor keepalive
+    if self.tuningPanel then
+        self.tuningPanel:update()
+    end
+
+    if self.cropTuningPanel then
+        self.cropTuningPanel:update()
+    end
+
+    -- Compaction: periodic check for local player's heavy vehicle driving over fields.
+    -- getIsServer() is the documented API; the .isServer field is not guaranteed on FSBaseMission.
+    -- Sampled on a short interval (CHECK_INTERVAL_MS) so the wheels lay a continuous
+    -- compaction trail along the driven path, not one cell every 30 seconds.
+    if g_currentMission and g_currentMission:getIsServer() then
+        self._compactionTimer = (self._compactionTimer or 0) + dt
+        local interval = (SoilConstants.COMPACTION and SoilConstants.COMPACTION.CHECK_INTERVAL_MS) or 1000
+        if self._compactionTimer >= interval then
+            self._compactionTimer = 0
+            self:_checkVehicleCompaction()
+        end
+    end
+
+    -- Auto-rate control: adjust sprayer rate based on current field soil data
+    self:updateAutoRates(dt)
+end
+
+--- Advance the decaying soil-wetness value (0..1) that feeds the compaction moisture
+--- multiplier. Pinned to 1 while raining, fades to 0 over MOISTURE.DECAY_HOURS of game
+--- time afterwards. Uses a monotonic game-hours clock from currentDay + dayTime.
+function SoilFertilityManager:_updateSoilWetness()
+    local env = g_currentMission and g_currentMission.environment
+    if not env then return end
+
+    local gameH = ((env.currentDay or 0) * 24) + ((env.dayTime or 0) / 3600000.0)
+    local lastH = self._wetnessLastGameH
+    local dtH = 0
+    if lastH then
+        dtH = gameH - lastH
+        if dtH < 0 then dtH = 0 end     -- clock moved backwards (load): treat as no time
+        if dtH > 24 then dtH = 24 end   -- clamp big jumps (sleep / fast-forward)
+    end
+    self._wetnessLastGameH = gameH
+
+    local isRaining = false
+    if env.weather and env.weather.getRainFallScale then
+        local okR, rs = pcall(function() return env.weather:getRainFallScale() end)
+        local thr = (SoilConstants.RAIN and SoilConstants.RAIN.MIN_RAIN_THRESHOLD) or 0.1
+        isRaining = okR and rs ~= nil and rs > thr
+    end
+
+    self._soilWetness01 = SoilCompactionModel.advanceWetness(self._soilWetness01, dtH, isRaining)
+end
+
+function SoilFertilityManager:_checkVehicleCompaction()
+    if not (self.settings.compactionEnabled and SoilConstants.COMPACTION) then return end
+    if not (self.soilSystem and self.soilSystem.hookManager) then return end
+    local cp = SoilConstants.COMPACTION
+
+    -- Keep the moisture term current even when no heavy vehicle is around.
+    self:_updateSoilWetness()
+
+    local vehicle = getPlayerVehicle()
+    if not vehicle or not vehicle.rootNode then return end
+    local okM, totalMass = pcall(function() return vehicle:getTotalMass(false) end)
+    -- Cheap relevance gate: skip light vehicles (cars/quads) entirely. This is a perf
+    -- floor only - actual compaction is decided by ground pressure, not this threshold.
+    if not (okM and totalMass and totalMass >= cp.HEAVY_VEHICLE_THRESHOLD_T) then return end
+    local ok, x, _, z = pcall(getWorldTranslation, vehicle.rootNode)
+    if not (ok and x) then return end
+
+    -- Ground-pressure points for this vehicle this pass (identical for every sub-step of
+    -- the driven segment). Reads Variable Tire Pressure live when installed, else wheel
+    -- geometry. Big flotation tyres / aired-down / dry soil → ~0 → nothing is laid.
+    local points, source = SoilCompactionModel.pointsForVehicle(vehicle, self._soilWetness01 or 0)
+    if not points or points <= 0 then
+        self._lastCompactionX, self._lastCompactionZ = x, z  -- keep continuity, lay nothing
+        return
+    end
+
+    -- Compact a single world point if it sits on a field (onCompaction gates each cell to
+    -- once/day and to real field ground, so repeated calls are cheap no-ops).
+    local function compactAt(px, pz)
+        local fid = self.soilSystem.hookManager:getFieldIdAtWorldPosition(px, pz, false)
+        if fid and fid > 0 then
+            pcall(function() self.soilSystem:onCompaction(fid, px, pz, points) end)
+        end
+    end
+
+    local lx, lz = self._lastCompactionX, self._lastCompactionZ
+    self._lastCompactionX, self._lastCompactionZ = x, z
+
+    -- First sample, or a teleport/fast-travel jump: record position but lay NOTHING.
+    -- Compaction only accrues along ground actually driven over, so sitting still or
+    -- spawning on a field never raises it (Talia: "equipment just sitting raises it").
+    if not (lx and lz) then return end
+
+    local dx, dz = x - lx, z - lz
+    local dist   = math.sqrt(dx * dx + dz * dz)
+    if dist < (cp.MIN_MOVE_DISTANCE_M or 2.0) then return end   -- parked / barely moved
+    if dist > (cp.MAX_SEGMENT_M or 30.0) then return end        -- discontinuity: no line across the gap
+
+    -- Walk the driven segment in ~half-cell steps so no cell is skipped at speed.
+    -- This is what keeps the trail continuous whether crawling or driving fast.
+    local cellSize = (SoilConstants.ZONE and SoilConstants.ZONE.CELL_SIZE) or 10.0
+    local step     = cellSize * 0.5
+    local steps    = math.max(1, math.ceil(dist / step))
+    for i = 1, steps do
+        local t = i / steps
+        compactAt(lx + dx * t, lz + dz * t)
+    end
+
+    SoilLogger.debug("Compaction: %s pass +%.2f raw pts/cell  wet=%.2f  steps=%d",
+        tostring(source), points, self._soilWetness01 or 0, steps)
+end
+
+--- Auto-rate control update - throttled, client-side only.
+--- Reads the current field soil data and the loaded fill type, then computes the
+--- optimal sprayer rate index via calculateAutoRateIndex.  Sends a network rate
+--- event only when the index actually changes to avoid unnecessary traffic.
+---@param dt number Delta time in milliseconds
+function SoilFertilityManager:updateAutoRates(dt)
+    -- Only meaningful on clients with the setting enabled
+    if not self.settings or not self.settings.autoRateControl then return end
+    if not g_currentMission or not g_currentMission:getIsClient() then return end
+
+    -- Throttle to 5-second intervals (5000 ms)
+    self._autoRateTimer = self._autoRateTimer + dt
+    if self._autoRateTimer < 5000 then return end
+    self._autoRateTimer = 0
+
+    -- Need HUD for fill-type and field-id access (client-only objects)
+    if not self.soilHUD then return end
+
+    -- Find the player's active applicator vehicle
+    local vehicle = getApplicatorVehicle()
+    if not vehicle then return end
+
+    -- Only act when auto mode is engaged for this vehicle
+    local rm = self.sprayerRateManager
+    if not rm or not rm:getAutoMode(vehicle.id) then return end
+
+    -- Use the HUD's cached field id (updated every frame in SoilHUD:update)
+    local fieldId = self.soilHUD.cachedFieldId
+    if not fieldId or fieldId <= 0 then return end
+
+    -- Retrieve live soil data for this field
+    if not self.soilSystem then return end
+    local fieldData = self.soilSystem:getFieldInfo(fieldId)
+    if not fieldData then return end
+
+    -- Get the fill type currently loaded in the vehicle
+    local fillType = self.soilHUD:getSprayerFillType(vehicle)
+    if not fillType then return end
+
+    -- Calculate the ideal index and send if it changed
+    local newIdx = self:calculateAutoRateIndex(fieldData, fillType)
+    local currentIdx = rm:getIndex(vehicle.id)
+    if newIdx ~= currentIdx then
+        rm:setIndex(vehicle.id, newIdx)
+        if SoilNetworkEvents_SendSprayerRate then
+            SoilNetworkEvents_SendSprayerRate(vehicle, newIdx)
+        end
+        SoilLogger.debug(
+            "Auto-rate: vehicle %d → index %d (%.2fx) [%s on field %d]",
+            vehicle.id, newIdx,
+            SoilConstants.SPRAYER_RATE.STEPS[newIdx],
+            fillType.name, fieldId)
+    end
+end
+
+--- Calculate the optimal sprayer rate index for a given field state and fill type.
+--- Uses the fertilizer profile's per-nutrient contribution values as weights,
+--- computing a weighted average of nutrient deficit fractions, then maps that
+--- fraction linearly to the safe rate range 0.20x–1.20x (indices 2–12).
+---
+--- Crop-protection products (INSECTICIDE, FUNGICIDE, HERBICIDE/PESTICIDE) use
+--- the relevant pressure value instead of nutrient deficits.
+---
+--- Shape Contract: `fieldData` must be the output of `SoilFertilitySystem:getFieldInfo()`.
+--- Expected fields: `nitrogen.value`, `phosphorus.value`, `potassium.value`, `pH`, `organicMatter`,
+--- `pestPressure` (number), `diseasePressure` (number), `weedPressure` (number).
+---
+--- The cap of 1.20x keeps the rate below BURN_RISK_THRESHOLD (1.25x) even when
+--- the field is completely depleted, protecting the player from accidental burns.
+---
+---@param fieldData table  Return value of SoilFertilitySystem:getFieldInfo()
+---@param fillType  table  FillType object (has .name string)
+---@return number          1-based index into SoilConstants.SPRAYER_RATE.STEPS
+function SoilFertilityManager:calculateAutoRateIndex(fieldData, fillType)
+    local steps    = SoilConstants.SPRAYER_RATE.STEPS
+    local defaults = SoilConstants.SPRAYER_RATE.AUTO_RATE_TARGETS
+    local ct       = fieldData.cropTargets
+    local targets  = ct and {
+        N  = ct.N and ct.N.opt or defaults.N,
+        P  = ct.P and ct.P.opt or defaults.P,
+        K  = ct.K and ct.K.opt or defaults.K,
+        pH = defaults.pH,
+        OM = defaults.OM,
+    } or defaults
+    local limits  = SoilConstants.NUTRIENT_LIMITS
+    local phMin   = limits and limits.PH_MIN or 5.0
+
+    -- Safe multiplier bounds - never exceed BURN_RISK_THRESHOLD
+    local MULT_MIN = 0.20
+    local MULT_MAX = 1.20
+
+    local multiplier = 1.0  -- default fallback
+
+    local profile = SoilConstants.FERTILIZER_PROFILES[fillType.name]
+
+    if profile then
+        if profile.pestReduction then
+            -- Insecticide: always apply at full rate (preventive/curative - not pressure-scaled)
+            multiplier = 1.0
+
+        elseif profile.diseaseReduction then
+            -- Fungicide: always apply at full rate (preventive/curative - not pressure-scaled)
+            multiplier = 1.0
+
+        else
+            -- Weighted nutrient deficit across the profile's N/P/K/pH (and optionally OM).
+            -- Each nutrient's deficit is weighted by its coefficient in the product profile,
+            -- so a product is sized by the nutrients it actually carries. Returns nil when the
+            -- profile contributes no weighted nutrients.
+            local function weightedNutrientDeficit(includeOM)
+                local totalWeight     = 0
+                local weightedDeficit = 0
+
+                if profile.N and profile.N > 0 then
+                    local deficit = math.max(0, targets.N - fieldData.nitrogen.value) / targets.N
+                    weightedDeficit = weightedDeficit + deficit * profile.N
+                    totalWeight     = totalWeight     + profile.N
+                end
+                if profile.P and profile.P > 0 then
+                    local deficit = math.max(0, targets.P - fieldData.phosphorus.value) / targets.P
+                    weightedDeficit = weightedDeficit + deficit * profile.P
+                    totalWeight     = totalWeight     + profile.P
+                end
+                if profile.K and profile.K > 0 then
+                    local deficit = math.max(0, targets.K - fieldData.potassium.value) / targets.K
+                    weightedDeficit = weightedDeficit + deficit * profile.K
+                    totalWeight     = totalWeight     + profile.K
+                end
+                if profile.pH and profile.pH > 0 then
+                    -- pH: how far below target normalised to the possible range [PH_MIN, target]
+                    local phRange = targets.pH - phMin
+                    if phRange > 0 then
+                        local deficit = math.max(0, targets.pH - fieldData.pH) / phRange
+                        weightedDeficit = weightedDeficit + deficit * profile.pH
+                        totalWeight     = totalWeight     + profile.pH
+                    end
+                end
+                if includeOM and profile.OM and profile.OM > 0 then
+                    local deficit = math.max(0, targets.OM - fieldData.organicMatter) / targets.OM
+                    weightedDeficit = weightedDeficit + deficit * profile.OM
+                    totalWeight     = totalWeight     + profile.OM
+                end
+
+                if totalWeight > 0 then
+                    return weightedDeficit / totalWeight
+                end
+                return nil
+            end
+
+            -- Check if this is an OM-primary product (manure, compost, digestate, etc.)
+            local omPrimary = SoilConstants.SPRAYER_RATE.OM_PRIMARY_PRODUCTS
+            if omPrimary and omPrimary[fillType.name] and profile.OM and profile.OM > 0 then
+                -- Organic product. Size the pass by whichever need is bigger: organic matter
+                -- OR the N/P/K it carries. Driving off OM deficit alone starved a nutrient-rich
+                -- organic (chicken / pelletized manure) on a field that was already high in OM
+                -- but low in N/P/K - the exact situation a player reaches for it (#668).
+                local omDeficit  = math.max(0, targets.OM - fieldData.organicMatter) / math.max(0.01, targets.OM)
+                local npkDeficit = weightedNutrientDeficit(false) or 0
+                local effective  = math.max(omDeficit, npkDeficit)
+                multiplier = MULT_MIN + effective * (MULT_MAX - MULT_MIN)
+                SoilLogger.debug(
+                    "Auto-rate calc (organic): %s | omDeficit=%.3f | npkDeficit=%.3f | using=%.3f | target multiplier=%.3f",
+                    fillType.name, omDeficit, npkDeficit, effective, multiplier)
+            else
+                -- Nutrient fertilizer: weighted deficit across all profile nutrients (incl. OM).
+                local deficitFraction = weightedNutrientDeficit(true)
+                if deficitFraction then
+                    -- Map [0, 1] deficit fraction → [0.20, 1.20] multiplier
+                    multiplier = MULT_MIN + deficitFraction * (MULT_MAX - MULT_MIN)
+                    SoilLogger.debug(
+                        "Auto-rate calc: %s | deficit=%.3f | target multiplier=%.3f",
+                        fillType.name, deficitFraction, multiplier)
+                end
+            end
+        end
+
+    else
+        -- Not in FERTILIZER_PROFILES - check if it is a herbicide type
+        local herbTypes = SoilConstants.WEED_PRESSURE and SoilConstants.WEED_PRESSURE.HERBICIDE_TYPES
+        if herbTypes and herbTypes[fillType.name] then
+            -- Herbicide: always apply at full rate (preventive/knockdown - not weed-pressure-scaled)
+            multiplier = 1.0
+        end
+        -- Unknown product type: leave at 1.0 (no adjustment)
+    end
+
+    -- Clamp to safe range before finding closest step
+    multiplier = math.max(MULT_MIN, math.min(MULT_MAX, multiplier))
+
+    -- Find the closest STEPS index to the desired multiplier
+    local bestIdx  = SoilConstants.SPRAYER_RATE.DEFAULT_INDEX
+    local bestDiff = math.huge
+    for i, step in ipairs(steps) do
+        local diff = math.abs(step - multiplier)
+        if diff < bestDiff then
+            bestDiff = diff
+            bestIdx  = i
+        end
+    end
+    return bestIdx
+end
+
+--- Cleanup on mod unload
+--- Uninstalls hooks and flushes logs. Does NOT save soil data on purpose: persistence
+--- goes through the FSCareerMissionInfo:saveToXMLFile hook only, so soilData.xml stays in
+--- sync with the actual savegame. Writing here would persist unsaved soil changes on a
+--- quit-without-save (the #730 follow-up HStein72 reported). Console force-saves and the
+--- save hook remain the only write paths for gameplay soil state.
+function SoilFertilityManager:delete()
+    -- Flush any buffered debug messages to file before shutdown
+    SoilLogger.flushDebugLog()
+
+    -- Restore PlayerInputComponent hook if we installed one
+    if self._inputHookOriginal and PlayerInputComponent then
+        PlayerInputComponent.registerActionEvents = self._inputHookOriginal
+        self._inputHookOriginal = nil
+        SoilLogger.debug("PlayerInputComponent hook restored")
+    end
+
+    -- Restore InputBinding.endActionEventsModification hook if we installed one
+    if self._vehicleInputHookOriginal and InputBinding then
+        InputBinding.endActionEventsModification = self._vehicleInputHookOriginal
+        self._vehicleInputHookOriginal = nil
+        SoilLogger.debug("InputBinding.endActionEventsModification hook restored")
+    end
+
+    -- Clean up sprayer rate state
+    if self.sprayerRateManager then
+        self.sprayerRateManager:delete()
+        self.sprayerRateManager = nil
+    end
+
+    -- Clean up smart sensor state
+    if self.sensorManager then
+        self.sensorManager:delete()
+        self.sensorManager = nil
+    end
+    if self.variableRatePanel then
+        self.variableRatePanel:delete()
+        self.variableRatePanel = nil
+    end
+    if self.smartSensorPanel then
+        self.smartSensorPanel:delete()
+        self.smartSensorPanel = nil
+    end
+    if self.sprayerInfoPanel then
+        self.sprayerInfoPanel:delete()
+        self.sprayerInfoPanel = nil
+    end
+    if self.harvesterPanel then
+        self.harvesterPanel:delete()
+        self.harvesterPanel = nil
+    end
+
+    -- Clean up all registered input action events (PLAYER context)
+    if self.toggleHUDEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.toggleHUDEventId)
+        self.toggleHUDEventId = nil
+    end
+
+    -- Clean up VEHICLE context events
+    if self.vehicleHUDEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.vehicleHUDEventId)
+        self.vehicleHUDEventId = nil
+    end
+
+    if self.rateUpEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.rateUpEventId)
+        self.rateUpEventId = nil
+    end
+
+    if self.rateDownEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.rateDownEventId)
+        self.rateDownEventId = nil
+    end
+
+    if self.toggleAutoEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.toggleAutoEventId)
+        self.toggleAutoEventId = nil
+    end
+
+    if self.sensorPestEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.sensorPestEventId)
+        self.sensorPestEventId = nil
+    end
+    if self.sensorDiseaseEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.sensorDiseaseEventId)
+        self.sensorDiseaseEventId = nil
+    end
+    if self.sensorNutrientEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.sensorNutrientEventId)
+        self.sensorNutrientEventId = nil
+    end
+    if self.seeSprayPestEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.seeSprayPestEventId)
+        self.seeSprayPestEventId = nil
+    end
+    if self.seeSprayDiseaseEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.seeSprayDiseaseEventId)
+        self.seeSprayDiseaseEventId = nil
+    end
+    if self.seeSprayWeedEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.seeSprayWeedEventId)
+        self.seeSprayWeedEventId = nil
+    end
+    if self.variableRateEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.variableRateEventId)
+        self.variableRateEventId = nil
+    end
+
+    if self.cycleMapLayerEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.cycleMapLayerEventId)
+        self.cycleMapLayerEventId = nil
+    end
+
+    if self.vehicleCycleMapLayerEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.vehicleCycleMapLayerEventId)
+        self.vehicleCycleMapLayerEventId = nil
+    end
+
+    if self.hudDragEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.hudDragEventId)
+        self.hudDragEventId = nil
+    end
+
+    if self.vehicleHudDragEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.vehicleHudDragEventId)
+        self.vehicleHudDragEventId = nil
+    end
+
+    if self.settingsPanelEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.settingsPanelEventId)
+        self.settingsPanelEventId = nil
+    end
+
+    if self.vehicleSettingsPanelEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.vehicleSettingsPanelEventId)
+        self.vehicleSettingsPanelEventId = nil
+    end
+
+    if self.minimapZoomEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.minimapZoomEventId)
+        self.minimapZoomEventId = nil
+    end
+
+    if self.vehicleMinimapZoomEventId and g_inputBinding then
+        g_inputBinding:removeActionEvent(self.vehicleMinimapZoomEventId)
+        self.vehicleMinimapZoomEventId = nil
+    end
+
+    if self.soilMinimapLayer then
+        self.soilMinimapLayer:delete()
+        self.soilMinimapLayer = nil
+    end
+
+    if self.soilMapOverlay then
+        self.soilMapOverlay:delete()
+        self.soilMapOverlay = nil
+    end
+
+    if self.soilHUD then
+        self.soilHUD:saveLayout()
+        self.soilHUD:delete()
+        self.soilHUD = nil
+    end
+
+    if self.tuningPanel then
+        self.tuningPanel:delete()
+        self.tuningPanel = nil
+    end
+
+    if self.cropTuningPanel then
+        self.cropTuningPanel:delete()
+        self.cropTuningPanel = nil
+    end
+
+    if self.settingsPanel then
+        self.settingsPanel:delete()
+        self.settingsPanel = nil
+    end
+
+    if self.soilSystem then
+        self.soilSystem:delete()
+    end
+    if self.settings then
+        self.settings:save()
+    end
+    SoilLogger.info("Shutting down")
+end

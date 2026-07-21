@@ -1,0 +1,1154 @@
+﻿<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<l10n>
+    <elements>
+    <e k="sf_section" v="[EN] Soil &amp; Fertilizer" eh="f31197fb" />
+    <e k="sf_enabled_short" v="啟用 Mod" eh="cf7fea13" />
+    <e k="sf_enabled_long" v="[EN] Enable or disable the soil &amp; fertilizer mod" eh="a891399a" />
+    <e k="sf_debug_short" v="DEBUG 模式" eh="2ddcdc76" />
+    <e k="sf_debug_long" v="啟用/禁用除錯模式（額外日誌）" eh="f6f20240" />
+    <e k="sf_seasonal_effects_short" v="季節效應" eh="c16ea608" />
+    <e k="sf_seasonal_effects_long" v="啟用/禁用季節對土壤養分的影響（春季生長加速，秋季放緩）" eh="3eea94c7" />
+    <e k="sf_rain_effects_short" v="降雨效應" eh="a2a1758b" />
+    <e k="sf_rain_effects_long" v="啟用/禁用降雨對土壤的影響（養分流失、pH 值變化）" eh="de3b14b9" />
+    <e k="sf_plowing_bonus_short" v="翻耕獎勵" eh="541ec752" />
+    <e k="sf_plowing_bonus_long" v="啟用/禁用翻耕對土壤肥力的好處（改善氮和有機質）" eh="fe701c1c" />
+    <e k="sf_residue_incorporation_short" v="Residue Incorporation" eh="f4352cb5" />
+    <e k="sf_residue_incorporation_long" v="Enable/disable nutrient release from crop residue worked into soil by tillage tools (cultivators, plows, strip-till, direct drills)" eh="2e43448f" />
+    <e k="sf_weed_pressure_short" v="雜草壓力" eh="53f8b936" />
+    <e k="sf_weed_pressure_long" v="啟用/禁用動態雜草生長及其對產量的影響" eh="ac99a865" />
+    <e k="sf_pest_pressure_short" v="病蟲害壓力" eh="18a7c2be" />
+    <e k="sf_pest_pressure_long" v="啟用/禁用昆蟲和病蟲害侵襲系統" eh="2ba11abc" />
+    <e k="sf_disease_pressure_short" v="疾病壓力" eh="2b805cc9" />
+    <e k="sf_disease_pressure_long" v="啟用/禁用真菌和作物疾病系統" eh="9080edbc" />
+    <e k="sf_compaction_short" v="[EN] Soil Compaction" eh="68734a56" />
+    <e k="sf_compaction_long" v="[EN] Enable/disable heavy vehicle soil compaction system" eh="a0995ec5" />
+    <e k="sf_fertility_short" v="肥力系統" eh="f7e27d58" />
+    <e k="sf_fertility_long" v="啟用/禁用動態土壤肥力系統" eh="ea074366" />
+    <e k="sf_nutrients_short" v="養分循環" eh="ffab595d" />
+    <e k="sf_nutrients_long" v="啟用/禁用真實的養分耗盡與補充" eh="dbe9c8ff" />
+    <e k="sf_difficulty_short" v="難度" eh="7b29ca96" />
+    <e k="sf_difficulty_long" v="設置難度等級：簡單、真實、硬核" eh="cfb758a4" />
+    <e k="sf_diff_1" v="簡單" eh="1fbb1e39" />
+    <e k="sf_diff_2" v="真實" eh="408c999f" />
+    <e k="sf_diff_3" v="硬核" eh="1c800aa9" />
+    <e k="sf_fertilizer_cost_short" v="肥料成本" eh="6870d88b" />
+    <e k="sf_fertilizer_cost_long" v="啟用/禁用真實的肥料購買成本" eh="12b03fbb" />
+    <e k="sf_notifications_short" v="通知" eh="a274f4d4" />
+    <e k="sf_notifications_long" v="啟用/禁用土壤和肥料通知" eh="9a872f8f" />
+    <e k="sf_show_hud_short" v="顯示 HUD" eh="c94fd4d7" />
+    <e k="sf_show_hud_long" v="顯示/隱藏土壤信息 HUD 疊層（按 F8 臨時切換）" eh="4e2e11b6" />
+    <e k="sf_show_work_trail_short" v="[EN] Work Trail" eh="12a93dfa" />
+    <e k="sf_show_work_trail_long" v="[EN] Show/hide spray and harvest trail dots in-world and on the minimap" eh="25c58f0e" />
+    <e k="sf_show_sprayer_panel_short" v="[EN] Sprayer Panel" eh="0e8b3487" />
+    <e k="sf_show_sprayer_panel_long" v="[EN] Show/hide the sprayer nutrient info panel when driving a sprayer" eh="125a6e27" />
+    <e k="sf_show_harvester_panel_short" v="[EN] Harvester Panel" eh="e4fd0c77" />
+    <e k="sf_show_harvester_panel_long" v="[EN] Show/hide the harvester grain tank status panel when harvesting" eh="977f32e8" />
+    <e k="sf_hud_position_short" v="HUD 位置" eh="5ac371f2" />
+    <e k="sf_hud_position_long" v="選擇土壤信息 HUD 在屏幕上顯示的位置" eh="d7b9c109" />
+    <e k="sf_hud_pos_1" v="右上角" eh="5f9f6784" />
+    <e k="sf_hud_pos_2" v="左上角" eh="ac71274a" />
+    <e k="sf_hud_pos_3" v="右下角" eh="4d297f5d" />
+    <e k="sf_hud_pos_4" v="左下角" eh="7eb55425" />
+    <e k="sf_hud_pos_5" v="右侧中央" eh="d7afdc5a" />
+    <e k="sf_hud_pos_6" v="自定義" eh="90589c47" />
+    <e k="sf_hud_color_theme_short" v="HUD 顏色主題" eh="4a73f95b" />
+    <e k="sf_hud_color_theme_long" v="選擇土壤信息顯示的配色方案" eh="3218bca6" />
+    <e k="sf_hud_color_1" v="綠色" eh="d382816a" />
+    <e k="sf_hud_color_2" v="藍色" eh="9594eec9" />
+    <e k="sf_hud_color_3" v="琥珀色" eh="88068e33" />
+    <e k="sf_hud_color_4" v="單色" eh="5d9b47bd" />
+    <e k="sf_diff_short" v="難度" eh="7b29ca96" />
+    <e k="sf_diff_long" v="土壤管理難度等級" eh="d6f4560c" />
+    <e k="sf_rr_short" v="[EN] Replenishment Rate" eh="b363b336" />
+    <e k="sf_rr_long" v="[EN] How quickly fertilizer restores field nutrients (0.25x Very Slow to 2.0x Very Fast)" eh="afe78a6d" />
+    <e k="sf_dm_short" v="Disease Climate" eh="86eac820" />
+    <e k="sf_dm_long" v="[EN] Climate moisture level - controls how quickly fungal diseases build up and how long fungicide protection lasts" eh="23424d05" />
+    <e k="sf_dm_1" v="Arid" eh="cf9aa4a8" />
+    <e k="sf_dm_2" v="Temperate" eh="e8328062" />
+    <e k="sf_dm_3" v="Humid" eh="ccb2fc34" />
+    <e k="sf_dm_4" v="Wet" eh="ae789b86" />
+    <e k="sf_auto_rate_short" v="自動施用量控制" eh="6f99137d" />
+    <e k="sf_auto_rate_long" v="根據田地需求自動調整肥料施用量" eh="a9ca9f6b" />
+    <e k="sf_hud_theme_1" v="綠色" eh="d382816a" />
+    <e k="sf_hud_theme_2" v="藍色" eh="9594eec9" />
+    <e k="sf_hud_theme_3" v="琥珀色" eh="88068e33" />
+    <e k="sf_hud_theme_4" v="單色" eh="5d9b47bd" />
+    <e k="sf_hud_font_size_short" v="HUD 字體大小" eh="fd6ca64a" />
+    <e k="sf_hud_font_size_long" v="調整文本大小以獲得更好的可讀性" eh="c338854f" />
+    <e k="sf_hud_font_1" v="小" eh="2660064e" />
+    <e k="sf_hud_font_2" v="中" eh="87f8a6ab" />
+    <e k="sf_hud_font_3" v="大" eh="3a69b34c" />
+    <e k="sf_hud_transparency_short" v="HUD 透明度" eh="e8a009e4" />
+    <e k="sf_hud_transparency_long" v="設置背景透明度等級（透明 = 可看穿，實色 = 不透明）" eh="152e390a" />
+    <e k="sf_hud_trans_1" v="透明" eh="dc30bc0c" />
+    <e k="sf_hud_trans_2" v="輕微" eh="9914a0ce" />
+    <e k="sf_hud_trans_3" v="中等" eh="87f8a6ab" />
+    <e k="sf_hud_trans_4" v="深色" eh="a18366b2" />
+    <e k="sf_hud_trans_5" v="實色" eh="e41480b6" />
+    <e k="sf_use_imperial_short" v="英制單位" eh="ff2701ad" />
+    <e k="sf_use_imperial_long" v="以 gal/ac 和 lb/ac 顯示施用量（關閉則為 L/ha 和 kg/ha）" eh="17efa489" />
+    <e k="sf_active_map_layer_short" v="Active Map Layer" eh="1861765f" />
+    <e k="sf_active_map_layer_long" v="Nutrient layer shown as overlay in the PDA map" eh="d7755cc8" />
+    <e k="sf_overlay_density_short" v="Map Detail" eh="a525859a" />
+    <e k="sf_overlay_density_long" v="Sample point budget for the PDA soil overlay. Low = better FPS, High = fuller coverage on large maps." eh="89215ce5" />
+    <e k="sf_colorblind_mode_short" v="Colorblind Mode" eh="d5a644f4" />
+    <e k="sf_colorblind_mode_long" v="Replaces red/green status colors with orange/blue (Okabe-Ito palette) for deuteranopia and protanopia accessibility." eh="4de2f9fb" />
+    <e k="sf_show_field_info_box_short" v="Field Info Box" eh="bf8bc5c7" />
+    <e k="sf_show_field_info_box_long" v="Show soil nutrients in the native Field Info panel when standing on a field." eh="f7cd7156" />
+    <e k="input_SF_OPEN_SETTINGS" v="Open Soil Settings" eh="2e31c0dd" />
+    <e k="sf_reset" v="重置土壤設置" eh="467bc2f5" />
+    <e k="input_SF_TOGGLE_HUD" v="切換土壤 HUD" eh="f0224a10" />
+    <e k="input_SF_HUD_DRAG" v="[EN] HUD Drag Mode" eh="cb2eb762" />
+    <e k="input_SF_SOIL_REPORT" v="土壤報告" eh="c33180ef" />
+    <e k="input_SF_TOGGLE_CELL_MAP" v="Toggle Soil Cell Map" eh="3a7e9b9d" />
+    <e k="input_SF_RATE_UP" v="增加肥料施用量" eh="6e601ef5" />
+    <e k="input_SF_RATE_DOWN" v="減少肥料施用量" eh="30712026" />
+    <e k="input_SF_TOGGLE_AUTO" v="切換自動施用量" eh="a8642cf0" />
+        <e k="input_SF_CYCLE_MAP_LAYER" v="Cycle Soil Map Layer" eh="8e4a716c" />
+        <e k="input_SF_SOIL_PDA" v="Open Soil PDA" eh="7d70f7b4" />
+    <e k="input_SF_SENSOR_PEST"       v="Toggle Pest Sensor" />
+    <e k="input_SF_SENSOR_DISEASE"    v="Toggle Disease Sensor" />
+    <e k="input_SF_SENSOR_NUTRIENT"   v="Toggle Nutrient Sensor" />
+    <e k="input_SF_SEE_SPRAY_PEST"    v="See &amp; Spray: Pest" />
+    <e k="input_SF_SEE_SPRAY_DISEASE" v="See &amp; Spray: Disease" eh="a5e476a8" />
+    <e k="input_SF_SEE_SPRAY_WEED"    v="See &amp; Spray: Weed" />
+    <e k="input_SF_VARIABLE_RATE"     v="Toggle Variable Rate" />
+    <e k="input_SF_MINIMAP_ZOOM"      v="Cycle Minimap Zoom" />
+    <e k="sf_uan32_title" v="UAN 32 肥料 (N)" eh="90913bb8" />
+    <e k="sf_uan28_title" v="UAN 28 肥料 (N)" eh="9d902cd7" />
+    <e k="sf_anhydrous_title" v="無水氨 (N)" eh="3fc85c02" />
+    <e k="sf_starter_title" v="啟動肥 10-34-0 (P)" eh="8c1a1ddc" />
+    <e k="sf_urea_title" v="尿素 46-0-0 (N)" eh="659b3097" />
+    <e k="sf_an_title" v="Ammonium Nitrate 34.5-0-0 (N)" eh="29f6ee93" />
+    <e k="sf_ams_title" v="硫酸銨 21-0-0 (N)" eh="033d1845" />
+    <e k="sf_map_title" v="MAP 肥料 11-52-0 (P)" eh="31aa2534" />
+    <e k="sf_dap_title" v="DAP 肥料 18-46-0 (P)" eh="5030a80a" />
+    <e k="sf_potash_title" v="氯化鉀 0-0-60 (K)" eh="8db6c54c" />
+    <e k="sf_polifoska_title" v="Polifoska 6-20-30 (NPK)" eh="6c3cba26" />
+    <e k="sf_liquid_urea_title" v="液態尿素 (N)" eh="7fee4f12" />
+    <e k="sf_liquid_ams_title" v="液態硫酸銨 (N)" eh="0daf3a6f" />
+    <e k="sf_liquid_map_title" v="液態 MAP (P)" eh="3ce7c8c9" />
+    <e k="sf_liquid_dap_title" v="液態 DAP (P)" eh="86bd893e" />
+    <e k="sf_liquid_potash_title" v="液態鉀肥 (K)" eh="72ac9fd3" />
+    <e k="sf_insecticide_title" v="殺蟲劑" eh="5650eeef" />
+    <e k="sf_fungicide_title" v="殺菌劑" eh="e8512698" />
+    <e k="sf_bigBag_uan32_name" v="[EN] IBC UAN 32-0-0" eh="574747ce" />
+    <e k="sf_bigBag_uan32_function" v="[EN] Nitrogen Fertilizer (liquid) - +44N ppm/ha @ 60.8 L/ha" eh="db7dfc87" />
+    <e k="sf_bigBag_uan28_name" v="[EN] IBC UAN 28-0-0" eh="7eeec815" />
+    <e k="sf_bigBag_uan28_function" v="[EN] Nitrogen Fertilizer (liquid) - +38N ppm/ha @ 60.8 L/ha" eh="ceca3b39" />
+    <e k="sf_bigBag_anhydrous_name" v="[EN] IBC Anhydrous Ammonia 82-0-0" eh="fb09e6ce" />
+    <e k="sf_bigBag_anhydrous_function" v="[EN] Nitrogen Fertilizer (liquid) - +67N ppm/ha @ 28 L/ha" eh="d8eec5de" />
+    <e k="sf_bigBag_urea_name" v="大袋尿素 46-0-0" eh="8e8cbaae" />
+    <e k="sf_bigBag_urea_function" v="[EN] Nitrogen Fertilizer (dry) - +78N ppm/ha @ 168 kg/ha" eh="a2d905dc" />
+    <e k="sf_bigBag_an_name" v="Big Bag AN 34.5-0-0" eh="45f56f60" />
+    <e k="sf_bigBag_an_function" v="[EN] Nitrogen Fertilizer (dry) - +68N ppm/ha @ 200 kg/ha" eh="d5f6bb4d" />
+    <e k="sf_bigBag_ams_name" v="大袋 AMS 21-0-0-24S" eh="7f71ee68" />
+    <e k="sf_bigBag_ams_function" v="[EN] Nitrogen Fertilizer (dry) - +33N ppm/ha @ 168 kg/ha" eh="52cbe4bc" />
+    <e k="sf_bigBag_map_name" v="大袋 MAP 11-52-0" eh="8a5a059b" />
+    <e k="sf_bigBag_map_function" v="[EN] Phosphorus Fertilizer (dry) - +8N +56P ppm/ha @ 225 kg/ha" eh="a8c90d06" />
+    <e k="sf_bigBag_dap_name" v="大袋 DAP 18-46-0" eh="fb4e9987" />
+    <e k="sf_bigBag_dap_function" v="[EN] Phosphorus Fertilizer (dry) - +11N +44P ppm/ha @ 225 kg/ha" eh="92bb6ecd" />
+    <e k="sf_bigBag_potash_name" v="大袋氯化鉀 0-0-60" eh="eb771556" />
+    <e k="sf_bigBag_potash_function" v="[EN] Potassium Fertilizer (dry) - +90K ppm/ha @ 225 kg/ha" eh="40e845e0" />
+    <e k="sf_bigBag_polifoska_name" v="Big Bag Polifoska 6-20-30" eh="33366162" />
+    <e k="sf_bigBag_polifoska_function" v="[EN] NPK Fertilizer (dry) - +4N +21P +50K ppm/ha @ 250 kg/ha" eh="be40f0f6" />
+    <e k="sf_bigBag_liquid_urea_name" v="[EN] IBC Liquid Urea" eh="c40b906f" />
+    <e k="sf_bigBag_liquid_urea_function" v="[EN] Nitrogen Fertilizer (liquid) - +78N ppm/ha @ 168 L/ha" eh="2cb4eeeb" />
+    <e k="sf_bigBag_liquid_ams_name" v="[EN] IBC Liquid AMS" eh="32e6c8bb" />
+    <e k="sf_bigBag_liquid_ams_function" v="[EN] Nitrogen Fertilizer (liquid) - +33N ppm/ha @ 168 L/ha" eh="73a75155" />
+    <e k="sf_bigBag_liquid_map_name" v="[EN] IBC Liquid MAP" eh="4628addb" />
+    <e k="sf_bigBag_liquid_map_function" v="[EN] Phosphorus Fertilizer (liquid) - +8N +56P ppm/ha @ 225 L/ha" eh="de3da62c" />
+    <e k="sf_bigBag_liquid_dap_name" v="[EN] IBC Liquid DAP" eh="82fb3c06" />
+    <e k="sf_bigBag_liquid_dap_function" v="[EN] Phosphorus Fertilizer (liquid) - +11N +44P ppm/ha @ 225 L/ha" eh="217bf779" />
+    <e k="sf_bigBag_liquid_potash_name" v="[EN] IBC Liquid Potash" eh="7176856d" />
+    <e k="sf_bigBag_liquid_potash_function" v="[EN] Potassium Fertilizer (liquid) - +90K ppm/ha @ 225 L/ha" eh="b58cc13c" />
+    <e k="sf_bigBag_starter_name" v="[EN] IBC Starter 10-34-0" eh="62b13bd1" />
+    <e k="sf_bigBag_insecticide_name" v="[EN] IBC Insecticide" eh="c8f0aabb" />
+    <e k="sf_bigBag_insecticide_function" v="殺蟲劑（液態）" eh="09580f6b" />
+    <e k="sf_bigBag_fungicide_name" v="[EN] IBC Fungicide" eh="2a1c78d4" />
+    <e k="sf_bigBag_fungicide_function" v="殺菌劑（液態）" eh="745c34cb" />
+    <e k="sf_bigBag_starter_function" v="[EN] Starter Fertilizer (liquid) - +9N +17P ppm/ha @ 46.8 L/ha" eh="ab9c08be" />
+    <e k="sf_bigBag_gypsum_name" v="[EN] Big Bag Gypsum" eh="40fc8169" />
+    <e k="sf_bigBag_gypsum_function" v="[EN] Soil Amendment (dry)" eh="51503c54" />
+    <e k="sf_bigBag_compost_name" v="Big Bag Compost" eh="14322c5d" />
+    <e k="sf_bigBag_compost_10k_name" v="Big Bag Compost 10000L" eh="760ccc30" />
+    <e k="sf_bigBag_compost_function" v="[EN] Organic Soil Amendment (dry) - +11N +2P +11K ppm, +3.0% OM @ 5t/ha" eh="3d7d5d60" />
+    <e k="sf_bigBag_biosolids_name" v="Big Bag Biosolids" eh="61a60ff3" />
+    <e k="sf_bigBag_biosolids_10k_name" v="Big Bag Biosolids (10,000L)" eh="53b60563" />
+    <e k="sf_bigBag_biosolids_function" v="[EN] Organic Fertilizer (dry) - +28N +3P +22K ppm, +2.0% OM @ 4.5t/ha" eh="97cb385e" />
+    <e k="sf_bigBag_chicken_manure_name" v="Big Bag Chicken Manure" eh="cb60fddc" />
+    <e k="sf_bigBag_chicken_manure_10k_name" v="Big Bag Chicken Manure (10,000L)" eh="dd621023" />
+    <e k="sf_bigBag_chicken_manure_function" v="[EN] Organic Fertilizer (dry) - +22N +3P +22K ppm, +1.1% OM @ 2t/ha" eh="c85fd5c1" />
+    <e k="sf_bigBag_pelletized_manure_name" v="Big Bag Pelletized Manure" eh="064be7fa" />
+    <e k="sf_bigBag_pelletized_manure_10k_name" v="Big Bag Pelletized Manure (10,000L)" eh="261ca096" />
+    <e k="sf_bigBag_pelletized_manure_function" v="[EN] Organic Fertilizer (dry) - +22N +2P +33K ppm @ 450 kg/ha" eh="522ccf1e" />
+    <e k="sf_bigBag_liquidlime_name" v="Liquid Lime Tank" eh="4f8caca1" />
+    <e k="sf_bigBag_liquidlime_function" v="[EN] pH Raising Agent (liquid) - pH +0.40/pass @ 374 L/ha" eh="23f18783" />
+    <e k="sf_hud_title" v="土壤監測" eh="f8cda642" />
+    <e k="sf_hud_field" v="田地 %d" eh="08988997" />
+    <e k="sf_hud_noField" v="請走入田地" eh="62c55e9e" />
+    <e k="sf_sprayer_no_field" v="[EN] Drive onto a field" eh="f238e4b8" />
+    <e k="sf_hud_fallow" v="休耕" eh="eafe5913" />
+		<e k="sf_hud_meadow" v="[EN] Meadow" eh="f34c07d8" />
+		<e k="sf_hud_asleep" v="[EN] Field asleep (Field Sentry)" eh="0af05a4e" />
+    <e k="sf_hud_weeds" v="[EN] Weed Risk" eh="0ec7e90d" />
+    <e k="sf_hud_pests" v="害蟲" eh="2fed5101" />
+    <e k="sf_hud_disease" v="疾病" eh="e7067a8c" />
+    <e k="sf_hud_disease_unknown" v="[EN] ? (scout to identify)" eh="a6fe3f43" />
+    <e k="sf_hud_protected" v="(受保護)" eh="8273211e" />
+    <e k="sf_hud_yield" v="產量" eh="97345487" />
+    <e k="sf_hud_estYield" v="預估產量" eh="32a4135e" />
+    <e k="sf_hud_optimal" v="最佳" eh="cb61fef1" />
+    <e k="sf_hud_post_harvest" v="Post-harvest · Fertilize" eh="634de6fe" />
+    <e k="sf_hud_hint_edit" v="[EN] Drag: move   Corner: resize   RMB/Shift+H: done" eh="c3f1820c" />
+    <e k="sf_hud_hint_normal" v="[EN] Shift+H: move/resize" eh="f1d565b1" />
+    <e k="sf_incompatibility_pf_title" v="Incompatibility Detected" eh="89dbfc90" />
+    <e k="sf_incompatibility_pf_text" v="由於 Precision Farming 已啟用，Soil &amp; Fertilizer 已在此存檔中停用。這兩個模組都會管理土壤養分，無法同時執行。你不需要刪除此模組。若要改用 Soil &amp; Fertilizer，只需在模組選擇畫面中為此存檔停用 Precision Farming。" eh="91dbcf1b" />
+
+    <!-- ======================================================
+         HELP LINES (ESC > Help > Realistic Soil & Fertilizer)
+         ====================================================== -->
+
+    <!-- Category titles -->
+    <e k="helpLine_sf_cat_overview" v="概覽" eh="3b878279" />
+    <e k="helpLine_sf_cat_started" v="入門指南" eh="bf647454" />
+    <e k="helpLine_sf_cat_nutrients" v="土壤養分" eh="64377acf" />
+    <e k="helpLine_sf_cat_fertilizers" v="肥料" eh="754d59bd" />
+    <e k="helpLine_sf_cat_hud" v="[EN] HUD &amp; Soil Report" eh="655b1b40" />
+    <e k="helpLine_sf_cat_settings" v="設置" eh="f4f70727" />
+    <e k="helpLine_sf_cat_multiplayer" v="多人遊戲" eh="901a7320" />
+
+    <!-- Category 1: Overview -->
+    <e k="helpLine_sf_ov_p1_title" v="功能簡介" eh="46cbb25b" />
+    <e k="helpLine_sf_ov_p1_intro_title" v="田地土壤追蹤" eh="8fe3248d" />
+    <e k="helpLine_sf_ov_p1_intro_text" v="每塊田地獨立追蹤五種屬性：氮 (N)、磷 (P)、鉀 (K)、有機質 (OM) 和 pH 值。數值會隨存檔保存，並在不同會話間持久存在。" eh="c30216e6" />
+    <e k="helpLine_sf_ov_p1_flow_title" v="養分循環" eh="15b0d408" />
+    <e k="helpLine_sf_ov_p1_flow_text" v="作物在收穫時會移除養分。肥料、廄肥、泥漿和石灰可恢復養分。本模組追蹤真實的養分收支--作物帶走多少，你就必須補充多少。" eh="418041f0" />
+
+    <e k="helpLine_sf_ov_p2_title" v="環境影響" eh="e139e84f" />
+    <e k="helpLine_sf_ov_p2_rain_title" v="降雨與流失" eh="33e0d8ea" />
+    <e k="helpLine_sf_ov_p2_rain_text" v="降雨對氮的沖刷最嚴重，其次是鉀，然後是磷。隨時間推移，它還會緩慢使 pH 值酸化。降雨效應可在設置中關閉。" eh="91e39cc6" />
+    <e k="helpLine_sf_ov_p2_season_title" v="季節與休耕恢復" eh="ad2009c8" />
+    <e k="helpLine_sf_ov_p2_season_text" v="春季每天增加 +0.03 氮（生物活動）。秋季每天移除 0.02 氮。田地若超過 7 天未種植，會自行緩慢恢復所有養分。" eh="e5ebb3b2" />
+
+    <!-- Category 2: Getting Started -->
+    <e k="helpLine_sf_gs_p1_title" v="首要步驟" eh="bdd0e0a7" />
+    <e k="helpLine_sf_gs_p1_hud_title" v="打開 HUD（J 鍵）" eh="e1bdea72" />
+    <e k="helpLine_sf_gs_p1_hud_text" v="按 J 鍵切換實時土壤疊層。它顯示你當前田地的 N、P、K、pH 和 OM。良好 / 一般 / 差的狀態標籤讓你一眼看出哪裡需要注意。" eh="53cef520" />
+    <e k="helpLine_sf_gs_p1_report_title" v="打開土壤報告（K 鍵）" eh="e71446cd" />
+    <e k="helpLine_sf_gs_p1_report_text" v="按 K 鍵打開完整的農場土壤報告。每塊田地都按養分狀態以顏色標註並按緊迫性排序。點擊任何行上的箭頭可查看帶有建議的詳細視圖。" eh="9a0d32a6" />
+
+    <e k="helpLine_sf_gs_p2_title" v="施肥與收穫" eh="1a52ac04" />
+    <e k="helpLine_sf_gs_p2_fert_title" v="為田地施肥" eh="ea52ec26" />
+    <e k="helpLine_sf_gs_p2_fert_text" v="使用任何標準噴霧器或撒布機施肥。本模組可識別所有原版肥料以及 9 種自定義類型（UAN-32、MAP、鉀肥等）。每種類型恢復不同的養分--詳見肥料類別查看完整簡介。" eh="fe906e29" />
+    <e k="helpLine_sf_gs_p2_harvest_title" v="收穫耗損" eh="a67b6cb5" />
+    <e k="helpLine_sf_gs_p2_harvest_text" v="每次收穫都會從田中移除養分。高需求作物（馬鈴薯、甜菜、大豆）的耗損明顯高於低需求作物（大麥、燕麥）。每次收穫週期後請重新檢查 HUD 或土壤報告。" eh="63f90ed4" />
+
+    <e k="helpLine_sf_gs_p3_title" v="難度" eh="7b29ca96" />
+    <e k="helpLine_sf_gs_p3_levels_title" v="三種難度等級" eh="52611188" />
+    <e k="helpLine_sf_gs_p3_levels_text" v="簡單 (0.7x)：耗損減少 30%% - 適合新玩家。真實 (1.0x)：平衡，根據真實農業率校準。硬核 (1.5x)：耗損增加 50%% - 需要精細的土壤管理。" eh="f4f1ea30" />
+    <e k="helpLine_sf_gs_p3_access_title" v="更改設置" eh="b421c88f" />
+    <e k="helpLine_sf_gs_p3_access_text" v="[EN] Open settings at ESC &gt; Settings &gt; Soil &amp; Fertilizer. In multiplayer, only the server admin can change simulation settings. All HUD display options are per-player and not shared." eh="4ba9d860" />
+
+    <!-- Category 3: Soil Nutrients -->
+    <e k="helpLine_sf_nu_p1_title" v="氮和磷" eh="27d37372" />
+    <e k="helpLine_sf_nu_p1_n_title" v="氮 (N) - 範圍：0 到 100" eh="10a358f4" />
+    <e k="helpLine_sf_nu_p1_n_text" v="移動性最強的養分--耗損最快且在雨中流失嚴重。差：低於 30。良好：高於 50。可通過以下方式提升：液態肥料、UAN-32、UAN-28、無水氨、尿素、AMS、廄肥或泥漿。" eh="58d62253" />
+    <e k="helpLine_sf_nu_p1_p_title" v="磷 (P) - 範圍：0 到 100" eh="979bba64" />
+    <e k="helpLine_sf_nu_p1_p_text" v="與土壤結合緊密且流失非常緩慢。主要通過收穫耗損。油菜對磷的需求最高。差：低於 25。良好：高於 45。可通過以下方式提升：MAP、DAP、啟動肥或液態肥料。" eh="92c5ac66" />
+
+    <e k="helpLine_sf_nu_p2_title" v="鉀和 pH 值" eh="6bd92f25" />
+    <e k="helpLine_sf_nu_p2_k_title" v="鉀 (K) - 範圍 0 到 100" eh="2a16e8bc" />
+    <e k="helpLine_sf_nu_p2_k_text" v="對根莖類和塊莖作物至關重要。馬鈴薯和甜菜每次收穫都會大量耗損鉀。在雨中流失中等。差：低於 20。良好：高於 40。可通過以下方式提升：鉀肥 (0-0-60)、泥漿、沼渣或液態肥料。" eh="7230fee4" />
+    <e k="helpLine_sf_nu_p2_ph_title" v="pH 值 - 範圍：5.0 到 7.5" eh="944beca2" />
+    <e k="helpLine_sf_nu_p2_ph_text" v="大多數作物在 pH 6.5 到 7.0 時生長良好。隨時間推移，降雨會緩慢使土壤酸化。pH 值不會自行恢復--只有石灰或液態石灰能提升它。差：低於 5.5。如果下次播種前 pH 值下降，請施用石灰。" eh="08e0aefd" />
+
+    <e k="helpLine_sf_nu_p3_title" v="有機質" eh="6305f4bb" />
+    <e k="helpLine_sf_nu_p3_om_title" v="有機質 (OM) - 範圍 0 到 10" eh="58f490f3" />
+    <e k="helpLine_sf_nu_p3_om_text" v="建立非常緩慢且不會被收穫耗損。差：低於 2.5。良好：高於 4.0。可通過以下方式提升：廄肥、泥漿、沼渣、堆肥、生物固形物、雞糞、造粒廄肥，或通過將秸稈粉碎回填到田中。" eh="f9a02359" />
+    <e k="helpLine_sf_nu_p3_fallow_title" v="休耕恢復" eh="14133b0b" />
+    <e k="helpLine_sf_nu_p3_fallow_text" v="田地若超過 7 天未種植，會緩慢恢復養分。每天：N +0.07, P +0.03, K +0.05, OM +0.01。輪作和休耕期在本模組中具有實際價值。" eh="81fa82b3" />
+
+    <!-- Category 4: Fertilizers -->
+    <e k="helpLine_sf_fe_p1_title" v="原版遊戲類型" eh="fd941c0d" />
+    <e k="helpLine_sf_fe_p1_base_title" v="液態、固態、廄肥和泥漿" eh="4668dca7" />
+    <e k="helpLine_sf_fe_p1_base_text" v="液態肥料添加平衡的 N+P+K。固態肥料含氮磷較高。廄肥和泥漿添加 N、P、K 和有機質。沼渣（生物氣副產品）含鉀量高且同樣添加有機質。均使用標準設備施用。" eh="64069a56" />
+    <e k="helpLine_sf_fe_p1_lime_title" v="石灰與 pH 值修正" eh="8933cce1" />
+    <e k="helpLine_sf_fe_p1_lime_text" v="石灰是原版遊戲中唯一的 pH 修正方式--它不添加養分。自定義類型液態石灰和石膏也能提升 pH 值（石膏還會添加少量有機質）。當 pH 值降至 6.0 以下時施用，使作物保持在最佳範圍。" eh="833a967f" />
+
+    <e k="helpLine_sf_fe_p2_title" v="自定義氮磷鉀來源" eh="1021f8c9" />
+    <e k="helpLine_sf_fe_p2_n_title" v="氮源（自定義大袋）" eh="9dfe5a5a" />
+    <e k="helpLine_sf_fe_p2_n_text" v="UAN-32 (32-0-0) 和 UAN-28 (28-0-0) 是液態氮溶液。無水氨 (82-0-0) 是每升含氮量最高的產品。尿素 (46-0-0) 和 AMS (21-0-0-24S) 為乾顆粒。所有這些僅含氮--對磷、鉀或 pH 值無影響。" eh="6a100c25" />
+    <e k="helpLine_sf_fe_p2_pk_title" v="磷鉀源" eh="a2d4091b" />
+    <e k="helpLine_sf_fe_p2_pk_text" v="MAP (11-52-0)：每升含磷量最高。DAP (18-46-0)：高磷含少量氮。鉀肥 (0-0-60)：純鉀。啟動肥 (10-34-0)：高磷入溝產品，含平衡的氮鉀。均可在商店中購買大袋裝。" eh="75a86964" />
+
+    <e k="helpLine_sf_fe_p3_title" v="有機產品與燒傷風險" eh="7ab807d1" />
+    <e k="helpLine_sf_fe_p3_organic_title" v="有機與緩釋產品" eh="0199e6be" />
+    <e k="helpLine_sf_fe_p3_organic_text" v="堆肥是最強的有機質建立者（每 1,000 升 +0.12）。生物固形物和雞糞添加氮、磷和有機質。造粒廄肥是濃縮且平衡的有機肥。所有這些均為自定義填充類型，安裝兼容的設備模組後即可使用。" eh="3d16e4ee" />
+    <e k="helpLine_sf_fe_p3_burn_title" v="過量施用燒傷風險" eh="e986cc54" />
+    <e k="helpLine_sf_fe_p3_burn_text" v="施用量高於基礎率 1.25 倍會有肥料燒傷風險（-0.15 pH 和 -5 N）。達到 1.50 倍或更高時，每次施用必會燒傷（-0.30 pH 和 -12 N）。在車輛中使用施用量增加/減少鍵來控制施用量。" eh="7bccc46a" />
+
+    <!-- Category 5: HUD and Soil Report -->
+    <e k="helpLine_sf_hu_p1_title" v="土壤 HUD" eh="6522879b" />
+    <e k="helpLine_sf_hu_p1_toggle_title" v="切換 HUD（J 鍵）" eh="402283ba" />
+    <e k="helpLine_sf_hu_p1_toggle_text" v="按 J 鍵顯示或隱藏實時土壤疊層。它檢測你所在的田地並顯示 N、P、K、pH 和 OM。當啟用雜草、害蟲或疾病設置時，相關行會出現在面板底部。" eh="3dcb9bfe" />
+    <e k="helpLine_sf_hu_p1_status_title" v="閱讀狀態" eh="291c3aac" />
+    <e k="helpLine_sf_hu_p1_status_text" v="每種養分顯示良好（無需操作）、一般（考慮近期處理）或差（需要操作--影響產量）。標題欄中的總體徽章反映了所有監測維度（包括雜草、害蟲和疾病）中的最差值。" eh="3b8c2c6e" />
+
+    <e k="helpLine_sf_hu_p2_title" v="田地健康壓力" eh="b4d35b30" />
+    <e k="helpLine_sf_hu_p2_press_title" v="雜草、害蟲和疾病" eh="0a3fae00" />
+    <e k="helpLine_sf_hu_p2_press_text" v="田地的生物威脅由三種壓力分數（0 到 100）追蹤。若不加處理，收穫時會降低產量：雜草最高 -30%%，害蟲 -20%%，疾病 -25%%。HUD 行 W、I 和 D 顯示顏色標註的嚴重程度：綠色（低）、黃色（中等）、紅色（高）。" eh="3fc3c400" />
+    <e k="helpLine_sf_hu_p2_treat_title" v="處理壓力" eh="cb24bf50" />
+    <e k="helpLine_sf_hu_p2_treat_text" v="除草劑減少雜草壓力--任何耕作也會將其重置為零。殺蟲劑減少 25 點害蟲壓力並抑制再生長 10 天。殺菌劑減少 20 點疾病並抑制 12 天。每套系統均可在設置中關閉。" eh="4d65bdec" />
+
+    <e k="helpLine_sf_hu_p3_title" v="土壤報告" eh="35fcce6c" />
+    <e k="helpLine_sf_hu_p3_open_title" v="打開報告（K 鍵）" eh="62e3f629" />
+    <e k="helpLine_sf_hu_p3_open_text" v="按 K 鍵打開完整的農場土壤報告。摘要欄顯示追蹤的田地總數、有多少需要施肥，以及權重的農場健康百分比。田地按緊迫性排序--狀況最差的優先。" eh="38a5bd2e" />
+    <e k="helpLine_sf_hu_p3_detail_title" v="田地詳情與建議" eh="c99d2b89" />
+    <e k="helpLine_sf_hu_p3_detail_text" v="點擊任何行上的箭頭以打開該田地的詳細視圖：養分值、壓力等級、產量損失預測，以及列出具體施用建議的清單。按返回或 Escape 鍵回到表格。" eh="38dd2c6d" />
+
+    <!-- Category 6: Settings -->
+    <e k="helpLine_sf_se_p1_title" v="模擬設置" eh="cbf13e3c" />
+    <e k="helpLine_sf_se_p1_server_title" v="服務器設置（多人遊戲中僅管理員可用）" eh="49f37ed7" />
+    <e k="helpLine_sf_se_p1_server_text" v="肥力系統、養分循環、季節效應、降雨效應、翻耕獎勵、雜草/害蟲/疾病壓力、肥料成本、通知、作物輪作和自動施用量控制。在多人遊戲中，只有服務器管理員可以更改這些。更改會立即同步到所有客戶端。" eh="abca5e43" />
+    <e k="helpLine_sf_se_p1_diff_title" v="難度" eh="7b29ca96" />
+    <e k="helpLine_sf_se_p1_diff_text" v="[EN] Simple (0.7x) reduces depletion by 30% for a relaxed experience. Realistic (1.0x) is the balanced default. Hardcore (1.5x) increases depletion by 50% for intensive soil management. Access via ESC &gt; Settings &gt; Soil &amp; Fertilizer." eh="ca93ca3e" />
+
+    <e k="helpLine_sf_se_p2_title" v="HUD 與施用量控制" eh="399f4910" />
+    <e k="helpLine_sf_se_p2_hud_title" v="每位玩家 HUD 選項" eh="0df76500" />
+    <e k="helpLine_sf_se_p2_hud_text" v="每位玩家控制自己的 HUD--不與服務器同步。選項：顯示 HUD（開/關）、位置（5 個預設 + 拖動）、顏色主題（綠 / 藍 / 琥珀 / 單色）、字體大小（小 / 中 / 大）、透明度（25%% 到 100%%）、英制單位（開/關）。" eh="f3934884" />
+    <e k="helpLine_sf_se_p2_rate_title" v="噴霧機施用量控制" eh="5ecdfa23" />
+    <e k="helpLine_sf_se_p2_rate_text" v="在噴霧器或撒布機中，使用 SF 施用量增加 (]) 和 SF 施用量減少 ([) 來將施用量從 0.10x 調整到 2.00x。切換自動施用量控制 (Shift+L) 以讓模組自動瞄準最佳養分水平並避免燒傷風險。" eh="dd385e39" />
+
+    <!-- Category 7: Multiplayer -->
+    <e k="helpLine_sf_mp_p1_title" v="多人遊戲工作機制" eh="8a4ce30e" />
+    <e k="helpLine_sf_mp_p1_auth_title" v="服務器授權模擬" eh="8d324792" />
+    <e k="helpLine_sf_mp_p1_auth_text" v="所有土壤模擬均在服務器上運行。客戶端在加入時接收完整的田地數據和設置，如果服務器仍在加載中則會自動重試。HUD 顯示設置（位置、主題、大小）是每位玩家獨立的，絕不會同步到服務器。" eh="db72a3f9" />
+    <e k="helpLine_sf_mp_p1_ded_title" v="專用服務器" eh="4d3a45ba" />
+    <e k="helpLine_sf_mp_p1_ded_text" v="專用服務器運行完整的模擬，沒有任何 HUD 或 GUI 開銷--這是預期且正常的。使用控制台命令（soilStatus、SoilSetDifficulty、SoilShowSettings 等）在專用服務器上管理和驗證設置。" eh="3df784d6" />
+    <e k="helpLine_sf_mp_p2_title" v="Compatibility and Workflow" />
+    <e k="helpLine_sf_mp_p2_compat_title" v="Mod Compatibility" />
+    <e k="helpLine_sf_mp_p2_compat_text" v="Soil &amp; Fertilizer uses appended function hooks, so it runs alongside Courseplay, AutoDrive and most equipment mods without conflict. When Precision Farming is active in a savegame it detects it and stands down automatically, so the two never fight over the same fields." />
+    <e k="helpLine_sf_mp_p2_workflow_title" v="Changing Settings" />
+    <e k="helpLine_sf_mp_p2_workflow_text" v="In multiplayer only server admins can change settings. Change them from the panel or console on the host and every change is validated and pushed to all clients. On Realistic and Hardcore the tuning editors and challenge toggles are locked, so no one can soften the simulation mid-game." />
+
+
+    <e k="sf_crop_rotation_short" v="作物輪作" eh="def2c162" />
+    <e k="sf_crop_rotation_long" v="啟用/禁用作物輪作獎勵和連作疲勞（豆科植物序列可恢復氮；同種作物連續種植會增加耗損）" eh="958b4212" />
+    <e k="sf_gypsum_title" v="[EN] Gypsum (pH-)" eh="d66da34c" />
+    <e k="sf_compost_title" v="堆肥 (有機)" eh="c3e2071a" />
+    <e k="sf_biosolids_title" v="生物固形物 (N+P)" eh="f0c901dc" />
+    <e k="sf_chicken_manure_title" v="雞糞 (N+P)" eh="338128e2" />
+    <e k="sf_pelletized_manure_title" v="造粒廄肥 (NPK)" eh="c1b39b71" />
+    <e k="sf_liquidlime_title" v="液態石灰 (pH+)" eh="d4ec4bb9" />
+    <e k="helpLine_sf_nu_p4_title" v="作物輪作" eh="def2c162" />
+    <e k="helpLine_sf_nu_p4_bonus_title" v="輪作獎勵" eh="2831a7ac" />
+    <e k="helpLine_sf_nu_p4_bonus_text" v="在非豆科作物後種植豆科作物（大豆、豌豆、蠶豆），會在每年春季增加為期 3 天的免費氮素提升。" eh="e1fce95b" />
+    <e k="helpLine_sf_nu_p4_fatigue_title" v="作物疲勞" eh="236a590c" />
+    <e k="helpLine_sf_nu_p4_fatigue_text" v="連續兩季種植同一種作物會使養分提取量增加 15%%。請輪作作物以避免土壤疲勞。" eh="1613f3c6" />
+
+    <!-- Soil Map Overlay (SoilMapOverlay.lua) -->
+    <e k="sf_map_layer_off" v="土壤地圖：關閉" eh="3e654ade" />
+    <e k="sf_map_layer_n" v="氮" eh="1e9ef3ba" />
+    <e k="sf_map_layer_p" v="磷" eh="eb4f2688" />
+    <e k="sf_map_layer_k" v="鉀" eh="3a4edc67" />
+    <e k="sf_map_layer_ph" v="pH 值" eh="397dff20" />
+    <e k="sf_map_layer_om" v="有機質" eh="6305f4bb" />
+    <e k="sf_map_layer_urgency" v="田地緊迫性" eh="419ea5af" />
+    <e k="sf_map_layer_weed" v="雜草壓力" eh="53f8b936" />
+    <e k="sf_map_layer_pest" v="害蟲壓力" eh="18a7c2be" />
+    <e k="sf_map_layer_disease" v="疾病壓力" eh="2b805cc9" />
+    <e k="sf_map_layer_compaction" v="[EN] Compaction" eh="19cf3ee7" />
+    <e k="sf_map_layer_yield" v="[EN] Yield" eh="97345487" />
+    <e k="sf_map_overlay_cycle" v="Shift+M: 切換土壤圖層" eh="032fdac7" />
+    <e k="sf_map_page_title" v="土壤圖層" eh="04a675fb" />
+    <e k="sf_map_sidebar_header" v="土壤地圖圖層" eh="81332549" />
+    <e k="sf_map_sidebar_label" v="活動圖層" eh="f8a2c198" />
+    <e k="sf_map_sidebar_tooltip" v="選擇要在地圖上顯示的土壤養分" eh="eb926e9a" />
+    <e k="sf_map_overlay_low" v="低" eh="28d0edd0" />
+    <e k="sf_map_overlay_med" v="中" eh="248c9511" />
+    <e k="sf_map_overlay_high" v="高" eh="655d20c1" />
+
+    <!-- Soil PDA Screen (SoilPDAScreen.lua) -->
+    <e k="sf_pda_screen_title" v="[EN] Soil &amp; Fertilizer" eh="f31197fb" />
+    <e k="sf_pda_tab_map" v="土壤地圖" eh="59f988b2" />
+    <e k="sf_pda_tab_fields" v="田地" eh="a4ca5edd" />
+    <e k="sf_pda_tab_treatment" v="處理計劃" eh="4ba012e2" />
+    <e k="sf_pda_section_farm_overview" v="農場概覽" eh="47f2c19a" />
+    <e k="sf_pda_fields_tracked_label" v="追蹤的田地" eh="c763e26e" />
+    <e k="sf_pda_fields_owned_label" v="擁有的田地" eh="335f5f7e" />
+    <e k="sf_pda_section_avg_nutrients" v="平均養分" eh="f06b2704" />
+    <e k="sf_pda_avg_n_label" v="氮 (N)" eh="25cee53b" />
+    <e k="sf_pda_avg_p_label" v="磷 (P)" eh="75cb5cd6" />
+    <e k="sf_pda_avg_k_label" v="鉀 (K)" eh="39797137" />
+    <e k="sf_pda_avg_ph_label" v="pH 等級" eh="0c85daad" />
+    <e k="sf_pda_avg_om_label" v="有機質" eh="6305f4bb" />
+    <e k="sf_pda_section_pressure" v="作物壓力" eh="a73974d0" />
+    <e k="sf_pda_weed_label" v="雜草" eh="2b75024d" />
+    <e k="sf_pda_pest_label" v="害蟲" eh="8f2aee79" />
+    <e k="sf_pda_disease_label" v="疾病" eh="e7067a8c" />
+    <e k="sf_pda_section_attention" v="需要注意" eh="80e48bc3" />
+    <e k="sf_pda_needs_fert_label" v="需要肥料" eh="fa9ded5e" />
+    <e k="sf_pda_total_urgent_label" v="Total que necessita atenció" eh="b3ce2db9" />
+    <e k="sf_pda_no_data_left" v="尚無田地數據。" eh="ba71c6b1" />
+    <!-- Map Tab -->
+    <e k="sf_pda_map_section_title" v="土壤地圖圖層" eh="85d63132" />
+    <e k="sf_pda_map_active_layer" v="活動圖層" eh="f8a2c198" />
+    <e k="sf_pda_map_layer_off_desc" v="[EN] No soil layer active. Please select a layer to display." eh="3bd7e65a" />
+    <e k="sf_pda_map_layer_n_desc" v="所有田地的氮含量。綠色 = 良好，紅色 = 耗盡。" eh="60484ead" />
+    <e k="sf_pda_map_layer_p_desc" v="所有田地的磷含量。綠色 = 良好，紅色 = 耗盡。" eh="9fa2e72d" />
+    <e k="sf_pda_map_layer_k_desc" v="所有田地的鉀含量。綠色 = 良好，紅色 = 耗盡。" eh="a61d25b7" />
+    <e k="sf_pda_map_layer_ph_desc" v="土壤 pH 值。最佳範圍是 6.5-7.0 (綠色)。" eh="ce7009e7" />
+    <e k="sf_pda_map_layer_om_desc" v="有機質含量。越高對長期肥力越有利。" eh="f64c5706" />
+    <e k="sf_pda_map_layer_urgency_desc" v="綜合處理緊迫性。紅色 = 需要立即注意。" eh="f29ddc2b" />
+    <e k="sf_pda_map_layer_weed_desc" v="雜草壓力水平。紅色 = 嚴重侵害，施用除草劑。" eh="24009598" />
+    <e k="sf_pda_map_layer_pest_desc" v="害蟲壓力水平。紅色 = 嚴重侵害，施用殺蟲劑。" eh="86ba29dc" />
+    <e k="sf_pda_map_layer_disease_desc" v="疾病壓力水平。紅色 = 爆發中，施用殺菌劑。" eh="5d32d30a" />
+    <e k="sf_pda_map_legend_title" v="圖例" eh="86448402" />
+    <e k="sf_pda_map_legend_good" v="良好" eh="0c6ad70b" />
+    <e k="sf_pda_map_legend_fair" v="一般" eh="f7f20cf0" />
+    <e k="sf_pda_map_legend_poor" v="差 / 低" eh="32aa75ff" />
+    <e k="sf_pda_map_legend_low" v="低" eh="28d0edd0" />
+    <e k="sf_pda_map_legend_medium" v="中" eh="87f8a6ab" />
+    <e k="sf_pda_map_legend_high" v="高" eh="655d20c1" />
+    <e k="sf_pda_map_legend_excess" v="過量" eh="d1d25b9f" />
+    <e k="sf_pda_map_instructions" v="[EN] Select a layer on the sidebar to view it on the map." eh="eee76c81" />
+    <e k="sf_pda_map_jump_hint" v="Feu clic en un camp per saltar-hi al mapa" eh="006d5371" />
+    <e k="sf_pda_map_native_hint" v="[EN] The soil layer visualization has moved! You can now access and toggle all soil layers directly from the native PDA Map sidebar (ESC &amp;gt; Map). Look for the 'Soil Layers' category in the sidebar dots." eh="87f73b10" />
+    <e k="sf_pda_map_open_btn" v="[EN] DEV NOTE" eh="ef40b93f" />
+    <e k="sf_pda_btn_help" v="[EN] Help" eh="6a26f548" />
+    <e k="sf_pda_help_text" v="[EN] Hi there, it's me the developer! I've moved the soil map layers to the native PDA Map (ESC &gt; Map) for a more seamless experience. You can now select layers directly from the sidebar. The PDA page is still being polished, so stay tuned for more updates!" eh="67643ddd" />
+    <e k="sf_pda_help_github" v="EL TEU COMENTARI IMPORTA! Si trobes errors, tens suggeriments de noves funcions o vols contribuir al codi, visita el projecte a GitHub. Pots obrir un Issue o una Pull Request en qualsevol moment per ajudar a millorar aquest mod per a tothom. Gràcies per provar-lo!" eh="3a10b023" />
+    <e k="sf_pda_help_note" v="[EN] Note: The soil layers tab on the map page is NOT WORKING. Im aware of the issue and working on a fix. (which might take some time)" eh="2d8f5dc7" />
+    <e k="sf_pda_map_unavailable" v="[EN] Map preview unavailable" eh="43983f81" />
+    <e k="sf_map_health_overall" v="[EN] Average Soil Health" eh="5533cbe3" />
+    <e k="sf_map_btn_report" v="[EN] Open Farm Overview" eh="6f0800e8" />
+    <e k="sf_map_btn_help" v="[EN] Dev Note (NOT WORKING YET)" eh="800e465a" />
+    <e k="sf_map_btn_cycle_layer" v="Canvia la capa" eh="875dbf22" />
+    <e k="sf_map_btn_treatment" v="Pla de tractament" eh="4ba012e2" />
+    <e k="sf_map_btn_disable" v="Desactiva la capa" eh="8e75dec5" />
+    <e k="sf_treat_action_ok" v="OK" eh="e0aa021e" />
+    <e k="sf_help_title" v="Soil Quick Reference" eh="8986bb6d" />
+    <e k="sf_help_nutrients_header" v="NUTRIENTS" eh="9aeb39bf" />
+    <e k="sf_help_n" v="N  (Nitrogen)     - Depletes fast. Apply UAN, Urea, or Manure." eh="f2d0c792" />
+    <e k="sf_help_p" v="P  (Phosphorus)   - Long-lasting. Apply MAP or DAP." eh="fdfbd91e" />
+    <e k="sf_help_k" v="K  (Potassium)    - Apply Potash. Important for roots." eh="e0217634" />
+    <e k="sf_help_om" v="OM (Organic Mat.) - Builds slowly. Plow in manure/compost." eh="a4e29617" />
+    <e k="sf_help_soil_header" v="SOIL CHEMISTRY" eh="19c67ff5" />
+    <e k="sf_help_ph" v="pH  6.5-7.0 = Ideal.  &lt; 6.5 apply Lime.  > 7.5 apply Gypsum." eh="8929304d" />
+    <e k="sf_help_pressure_header" v="CROP PRESSURE" eh="132b0f66" />
+    <e k="sf_help_weed" v="Weed    > 20% - Apply Herbicide." eh="c8d890df" />
+    <e k="sf_help_pest" v="Pest    > 20% - Apply Insecticide." eh="f4932a05" />
+    <e k="sf_help_disease" v="Disease > 20% - Apply Fungicide." eh="1bfd0913" />
+    <e k="sf_help_status_header" v="STATUS LEVELS" eh="b081c2c6" />
+    <e k="sf_help_good" v="Good - No action needed." eh="03910bec" />
+    <e k="sf_help_fair" v="Fair - Monitor / preventive top-up." eh="2922eb1c" />
+    <e k="sf_help_poor" v="Poor - Immediate treatment required." eh="b287d206" />
+    <!-- Fields Tab -->
+    <e k="sf_pda_fields_section_title" v="所有田地" eh="48729e0b" />
+    <e k="sf_pda_col_field" v="田地" eh="6f16a5f8" />
+    <e k="sf_pda_col_n" v="N%" eh="30740562" />
+    <e k="sf_pda_col_p" v="P%" eh="0a5e03bc" />
+    <e k="sf_pda_filter_all" v="[EN] Filter: All Fields" eh="a46a8cb2" />
+    <e k="sf_pda_filter_owned" v="[EN] Filter: Owned Only" eh="258cb971" />
+    <e k="sf_pda_col_k" v="K%" eh="43e4d0bf" />
+    <e k="sf_pda_col_ph" v="pH" eh="397dff20" />
+    <e k="sf_pda_col_om" v="有機質" eh="bfbebc07" />
+    <e k="sf_pda_col_status" v="狀態" eh="ec53a8c4" />
+    <e k="sf_pda_no_fields" v="尚無記錄的田地數據。" eh="72265670" />
+    <e k="sf_pda_status_good" v="良好" eh="0c6ad70b" />
+    <e k="sf_pda_status_fair" v="一般" eh="f7f20cf0" />
+    <e k="sf_pda_status_poor" v="差" eh="0e94d017" />
+    <!-- Treatment Tab -->
+    <e k="sf_pda_treatment_section_title" v="處理計劃" eh="4ba012e2" />
+    <e k="sf_pda_col_priority" v="緊迫性" eh="c94e3850" />
+    <e k="sf_pda_col_needs" v="需求" eh="94d6125d" />
+    <e k="sf_pda_no_treatment" v="所有田地狀況良好。" eh="fa985166" />
+    <e k="sf_pda_treatment_hint" v="Els camps llistats a la dreta necessiten tractament. Feu clic en una fila per veure els inputs recomanats i les quantitats estimades." eh="5748d316" />
+    <e k="sf_pda_need_n" v="氮" eh="1e9ef3ba" />
+    <e k="sf_pda_need_p" v="磷" eh="eb4f2688" />
+    <e k="sf_pda_need_k" v="鉀" eh="3a4edc67" />
+    <e k="sf_pda_need_ph" v="pH 調整" eh="0570e9d2" />
+    <e k="sf_pda_need_weed" v="除草劑" eh="1029736e" />
+    <e k="sf_pda_need_pest" v="殺蟲劑" eh="5650eeef" />
+    <e k="sf_pda_need_disease" v="殺菌劑" eh="e8512698" />
+    <e k="sf_pda_need_multiple" v="多項" eh="a0bf169f" />
+    <e k="sf_pda_treatment_minor" v="輕微" eh="6fed0c37" />
+    <!-- Field Detail Dialog (SoilFieldDetailDialog.lua) -->
+    <e k="sf_detail_title" v="田地詳情" eh="03b5acd7" />
+    <e k="sf_detail_close" v="關閉" eh="d3d2e617" />
+    <e k="sf_detail_field_label" v="田地 #" eh="228118ab" />
+    <e k="sf_detail_urgency_label" v="緊迫性：" eh="9a83237c" />
+    <e k="sf_detail_section_nutrients" v="土壤養分" eh="64377acf" />
+    <e k="sf_detail_section_pressure" v="作物壓力" eh="a73974d0" />
+    <e k="sf_detail_section_history" v="作物歷史" eh="54c27499" />
+    <e k="sf_detail_n_label" v="氮 (N)" eh="25cee53b" />
+    <e k="sf_detail_p_label" v="磷 (P)" eh="75cb5cd6" />
+    <e k="sf_detail_k_label" v="鉀 (K)" eh="39797137" />
+    <e k="sf_detail_ph_label" v="pH 等級" eh="0c85daad" />
+    <e k="sf_detail_om_label" v="有機質" eh="6305f4bb" />
+    <e k="sf_detail_weed_label" v="雜草壓力" eh="53f8b936" />
+    <e k="sf_detail_pest_label" v="害蟲壓力" eh="18a7c2be" />
+    <e k="sf_detail_disease_label" v="疾病壓力" eh="2b805cc9" />
+    <e k="sf_detail_last_crop_label" v="前茬作物" eh="ff41e5eb" />
+    <e k="sf_detail_rotation_label" v="輪作狀態" eh="83f7f522" />
+
+    <!-- Rotation Foresight (pre-plant preview - SoilFieldDetailDialog.lua) -->
+    <e k="sf_rf_section" v="[EN] Rotation Foresight" eh="6f977043" />
+    <e k="sf_rf_intro" v="[EN] If you plant next on this field:" eh="34964567" />
+    <e k="sf_rf_hint" v="[EN] Grow a crop on this field first to preview rotations." eh="817d250a" />
+    <e k="sf_rf_status_bonus" v="[EN] Bonus" eh="3c0ee4ba" />
+    <e k="sf_rf_status_ok" v="[EN] OK" eh="e0aa021e" />
+    <e k="sf_rf_status_fatigue" v="[EN] Fatigue" eh="b5ff1b29" />
+    <e k="sf_rf_effect_fatigue" v="[EN] x1.15 depletion" eh="5f05aded" />
+    <e k="sf_rf_effect_nplus" v="[EN] +N" eh="fa91409a" />
+    <e k="sf_rf_effect_disease_down" v="[EN] less disease" eh="f1375cc1" />
+    <e k="sf_rf_effect_disease_up" v="[EN] more disease" eh="0417d38f" />
+    <e k="sf_rf_effect_neutral" v="[EN] no change" eh="66d22a5d" />
+
+    <!-- Treatment Prescription Dialog (SoilTreatmentDialog.lua) -->
+    <e k="sf_treat_title" v="處理處方" eh="0ccc3ee5" />
+    <e k="sf_treat_section_soil" v="土壤改良" eh="09e016e4" />
+    <e k="sf_treat_section_fert" v="養分施用" eh="76521e8e" />
+    <e k="sf_treat_section_prot" v="作物保護" eh="bd3fe9cd" />
+    <e k="sf_treat_hint" v="請參閱商店的「產品」部分以獲取專用肥料。" eh="540bff4d" />
+    <e k="sf_treat_action_optimal" v="最佳狀態 - 無需採取行動。" eh="4501a96b" />
+    <e k="sf_treat_action_lime" v="施用石灰或液態石灰以提高 pH 值。" eh="d1420b97" />
+    <e k="sf_treat_action_gypsum" v="施用石膏以降低 pH 值 / 改善結構。" eh="4cb3f0dc" />
+    <e k="sf_treat_action_om_low" v="耕入廄肥、堆肥，或粉碎秸稈。" eh="33ec544c" />
+    <e k="sf_treat_action_om_fair" v="監測中。維持有機質投入。" eh="ae3af748" />
+    <e k="sf_treat_action_n_poor" v="施用 UAN32、尿素或無水氨。" eh="ebc225b0" />
+    <e k="sf_treat_action_n_fair" v="施用 AMS 或啟動肥。" eh="dc8fbeba" />
+    <e k="sf_treat_action_p_poor" v="施用 MAP 或 DAP (磷)。" eh="ec2d9afa" />
+    <e k="sf_treat_action_p_fair" v="[EN] Top-up with Liquid MAP, Liquid DAP, or DAP (P)." eh="0c99c3e8" />
+    <e k="sf_treat_action_k_poor" v="施用鉀肥 (鉀)。" eh="bb2960f3" />
+    <e k="sf_treat_action_k_fair" v="[EN] Top-up with Liquid Potash or Potash (K)." eh="1e12fc32" />
+    <e k="sf_treat_action_weed" v="立即施用除草劑。" eh="625551c5" />
+    <e k="sf_treat_action_pest" v="立即施用殺蟲劑。" eh="f4db9a03" />
+    <e k="sf_treat_action_disease" v="立即施用殺菌劑。" eh="9228323a" />
+    <e k="sf_detail_rotation_ok" v="正常" eh="e0aa021e" />
+    <e k="sf_detail_yield_eff_label" v="Yield eff." eh="2aa6bf08" />
+    <e k="sf_detail_yield_optimal" v="Optimal" eh="cb61fef1" />
+    <e k="sf_detail_rotation_bonus" v="豆科獎勵 (+N)" eh="8ab86f6a" />
+    <e k="sf_detail_rotation_fatigue" v="連作疲勞 (x1.15 耗損)" eh="522a6d93" />
+    <e k="sf_detail_no_field" v="無可用數據。" eh="c6d95d5e" />
+    <e k="sf_detail_no_crop" v="無記錄" eh="a4b5a996" />
+
+    <!-- ======================================================
+         HUD LABELS, UNITS & COVERAGE
+         ====================================================== -->
+    <e k="sf_hud_label_ph" v="pH" eh="397dff20" />
+    <e k="sf_hud_label_om" v="OM" eh="bfbebc07" />
+    <e k="sf_hud_unit_ppm" v="(ppm)" eh="71b18c32" />
+    <e k="sf_hud_coverage" v="Coverage: %d%% / %d%%" eh="d407bb6d" />
+    <e k="sf_hud_pass_coverage" v="Pass: %d%% (%s)" eh="531a10ef" />
+    <e k="sf_hud_compaction" v="Compaction: %d%%" eh="bef3a4f5" />
+    <e k="sf_hud_yield_eff" v="Yield: %d%%" eh="7b49cf24" />
+    <e k="sf_hud_amend_burn" v="[EN] Burn penalty: -%d%%" eh="34059aac" />
+		<e k="sf_hud_burn_risk" v="[EN] Amend. burn risk: Yes" eh="6f553cf3" />
+
+    <!-- ======================================================
+         SPRAYER RATE HUD
+         ====================================================== -->
+    <e k="sf_sprayer_auto_on" v="APP. RATE  ( AUTO: ON )" eh="099b5dac" />
+    <e k="sf_sprayer_auto_off" v="APP. RATE  AUTO: OFF [%s]" eh="848cc106" />
+    <e k="sf_sprayer_target" v="Target:" eh="31d43504" />
+    <e k="sf_sprayer_burn_guaranteed" v="BURN RISK: GUARANTEED" eh="422601c4" />
+    <e k="sf_sprayer_burn_possible" v="BURN RISK: POSSIBLE" eh="25b251b6" />
+
+    <!-- ======================================================
+         NOTIFICATIONS
+         ====================================================== -->
+    <e k="sf_notify_welcome" v="Soil &amp; Fertilizer Mod Active | Shift+O to open settings | Type 'soilfertility' for commands" eh="d97e4139" />
+    <e k="sf_startup_dialog_version" v="What's new in this version:" eh="0b25f5c2" />
+    <e k="sf_startup_dialog_footer" v="Thank you for using my mod, it means a lot to me &lt;3" eh="0f08d735" />
+    <e k="sf_startup_dialog_footer2" v="Found a bug? Please report it on github!" eh="728e2cf3" />
+    <e k="sf_startup_dialog_footer3" v="Happy farming and don't forget:" eh="aa38e511" />
+    <e k="sf_startup_dialog_footer4" v="Your soil remembers everything..." eh="1a3e5c35" />
+    <e k="sf_notify_init_delayed" v="Soil Mod: Field initialization delayed. Trying alternative method..." eh="f8bd28f8" />
+    <e k="sf_notify_init_success" v="Soil Mod: Field initialization successful!" eh="46214360" />
+    <e k="sf_notify_critical_title" v="Critical Care Alert" eh="3f981d0c" />
+    <e k="sf_notify_critical_body" v="Field %d requires immediate attention! Urgency: %d%%" eh="171246aa" />
+    <e k="sf_notify_treated_title" v="Soil Update" eh="4633156e" />
+    <e k="sf_notify_treated_body" v="Field %d fully treated with %s" eh="585aa9b7" />
+    <e k="sf_notify_burn_title" v="Fertilizer Burn" eh="ad8ed599" />
+    <e k="sf_notify_burn_body" v="Field %d: over-application damage (pH %.1f)" eh="cb731ee3" />
+    <e k="sf_notify_sync_error" v="Soil Mod: Data sync issue detected. Please report if this persists." eh="1a307946" />
+    <e k="sf_notify_lime_crop_title" v="Amendment Warning" eh="33228c86" />
+    <e k="sf_notify_lime_crop_body" v="[EN] Field %d: Lime on growing crop - yield -80%% at harvest!" eh="9174b3ef" />
+    <e k="sf_notify_om_crop_title" v="Amendment Warning" eh="33228c86" />
+    <e k="sf_notify_om_crop_body" v="[EN] Field %d: Organic matter on growing crop - yield -20%% at harvest." eh="8a78f46a" />
+
+    <!-- ======================================================
+         SETTINGS PANEL - CATEGORIES & SECTION HEADERS
+         ====================================================== -->
+    <e k="sf_panel_cat_sim" v="Simulation" eh="4f502b57" />
+    <e k="sf_panel_cat_sim_desc" v="Farm mechanics, difficulty and nutrient cycles" eh="3c584cdb" />
+    <e k="sf_panel_cat_display" v="Display &amp; HUD" eh="37b17394" />
+    <e k="sf_panel_cat_display_desc" v="HUD appearance, color theme, position and font size" eh="5b91fada" />
+    <e k="sf_panel_cat_overlay" v="Map Overlay" eh="28b898b6" />
+    <e k="sf_panel_cat_overlay_desc" v="Active overlay layer shown in the PDA map" eh="a5892aef" />
+    <e k="sf_panel_hdr_core" v="Core Systems" eh="44a497a5" />
+    <e k="sf_panel_hdr_difficulty" v="Difficulty" eh="7b29ca96" />
+    <e k="sf_panel_hdr_environment" v="Environment" eh="0ba29c6a" />
+    <e k="sf_panel_hdr_crop_stress" v="Crop Stress" eh="260167bb" />
+    <e k="sf_panel_hdr_visibility" v="Visibility" eh="1729a56c" />
+    <e k="sf_panel_hdr_hud_style" v="HUD Style" eh="1d4a8cac" />
+    <e k="sf_panel_hdr_position" v="Position" eh="52f5e0bc" />
+    <e k="sf_panel_hdr_layer" v="Layer" eh="359b71e8" />
+    <e k="sf_panel_hdr_performance" v="Performance" eh="9446a98a" />
+    <e k="sf_panel_hdr_mod_ctrl" v="Mod Control &amp; Difficulty" eh="ae2e88fb" />
+    <e k="sf_panel_hdr_systems" v="Systems" eh="d6856404" />
+    <e k="sf_panel_hdr_actions" v="Actions &amp; Field Tools" eh="f64ba1c9" />
+    <e k="sf_panel_hdr_hud_layout" v="HUD Layout" eh="54e1930b" />
+    <e k="sf_hud_enter_drag_label" v="Move &amp; Resize Panels" eh="be34d24d" />
+    <e k="sf_hud_enter_drag_desc" v="[EN] Drag HUD to reposition - drag corner to resize - RMB or Esc to finish" eh="1d7b1dee" />
+    <e k="sf_independent_panels_short" v="Free Panel Layout" eh="704a20a4" />
+    <e k="sf_independent_panels_long" v="Allow smart system panels to be positioned independently in edit mode" eh="de43cebd" />
+    <e k="sf_desc_independentPanels" v="Drag each panel freely using Shift+H edit mode. Collapse panels with the − button in their title bar." eh="7c60edfc" />
+
+    <!-- ======================================================
+         SETTINGS PANEL - CHROME
+         ====================================================== -->
+    <e k="sf_panel_admin_yes" v="Admin: YES" eh="4628842a" />
+    <e k="sf_panel_admin_no" v="Admin: NO" eh="a9394f7b" />
+    <e k="sf_panel_multiplayer" v="Multiplayer" eh="901a7320" />
+    <e k="sf_panel_singleplayer" v="Single Player" eh="da602601" />
+    <e k="sf_panel_btn_back" v="&lt; Back" eh="36cf3e1f" />
+    <e k="sf_panel_btn_reset_cat" v="Reset Cat." eh="b66faa88" />
+    <e k="sf_panel_btn_close_hint" v="SHIFT+O to close" eh="254406e3" />
+    <e k="sf_panel_select_category" v="Select a category to configure settings" eh="a277d257" />
+    <e k="sf_panel_btn_configure" v="Configure >>" eh="a2cb3902" />
+    <e k="sf_panel_btn_open" v="Open >>" eh="6624d17c" />
+
+    <!-- ======================================================
+         SETTINGS PANEL - SETTING DESCRIPTIONS
+         ====================================================== -->
+    <e k="sf_desc_enabled" v="Activate / deactivate the entire mod" eh="895364cb" />
+    <e k="sf_desc_debugMode" v="Extra logging for troubleshooting" eh="de508edb" />
+    <e k="sf_desc_fertilitySystem" v="Full soil fertility modeling" eh="40efd611" />
+    <e k="sf_desc_nutrientCycles" v="Track N/P/K depletion and recovery" eh="6eff80b3" />
+    <e k="sf_desc_fertilizerCosts" v="Real in-game cost for fertilizers" eh="1c197c9f" />
+    <e k="sf_desc_showNotifications" v="In-game soil status notifications" eh="7f275b4b" />
+    <e k="sf_desc_showHUD" v="Show the soil HUD overlay" eh="fa8b9224" />
+    <e k="sf_desc_showWorkTrail" v="[EN] Show spray and harvest pass trail overlays" eh="3a3da614" />
+    <e k="sf_desc_showSprayerInfoPanel" v="[EN] Show the sprayer nutrient panel when driving a sprayer" eh="016b4402" />
+    <e k="sf_desc_showHarvesterPanel" v="[EN] Show the harvester grain tank status panel when harvesting" eh="b16a1726" />
+    <e k="sf_desc_hudPosition" v="HUD preset anchor position" eh="98c8bcea" />
+    <e k="sf_desc_hudColorTheme" v="Color palette for HUD elements" eh="97271907" />
+    <e k="sf_desc_hudFontSize" v="HUD text size" eh="48a6fc15" />
+    <e k="sf_desc_hudTransparency" v="HUD background transparency" eh="d20d72dc" />
+    <e k="sf_desc_seasonalEffects" v="Season-driven soil changes" eh="f515f484" />
+    <e k="sf_desc_rainEffects" v="Rain causes nutrient leaching" eh="82fec75d" />
+    <e k="sf_desc_plowingBonus" v="Plow bonus for soil recovery" eh="23522b97" />
+    <e k="sf_desc_residueIncorporation" v="Tillage releases residue nutrients" eh="e8cd556b" />
+    <e k="sf_desc_weedPressure" v="Track and penalize weed spread" eh="df20c38d" />
+    <e k="sf_desc_pestPressure" v="Track insect pest infestation" eh="12b3412e" />
+    <e k="sf_desc_diseasePressure" v="Track fungal crop diseases" eh="0858395f" />
+    <e k="sf_desc_diseaseMoisture" v="Climate moisture level affecting disease spread and fungicide duration" eh="97cb48de" />
+    <e k="sf_desc_compactionEnabled" v="Heavy vehicle soil compaction" eh="a7d3a795" />
+    <e k="sf_desc_difficulty" v="Nutrient drain intensity level" eh="54a7902e" />
+    <e k="sf_desc_replenishmentRate" v="Fertilizer nutrient restoration speed" eh="858d2b23" />
+    <e k="sf_desc_useImperialUnits" v="Use imperial units (US tons/acre)" eh="8ba3d81a" />
+    <e k="sf_desc_autoRateControl" v="Smart sprayer application rates" eh="bb4e5880" />
+    <e k="sf_desc_cropRotation" v="Rotation benefits and penalties" eh="bb79b03a" />
+    <e k="sf_desc_activeMapLayer" v="Nutrient layer shown in PDA map" eh="3c01c599" />
+    <e k="sf_desc_overlayDensity" v="Sample point budget (Low=8k, Med=20k, High=40k)" eh="42503763" />
+    <e k="sf_desc_colorblindMode" v="Use orange/blue palette instead of red/green" eh="2862b921" />
+    <e k="sf_desc_showFieldInfoBox" v="Show soil data in the Field Info panel" eh="815e419e" />
+
+    <!-- ======================================================
+         SETTINGS PANEL - MULTI-OPTION VALUES
+         ====================================================== -->
+    <e k="sf_rr_1" v="Very Slow (0.25x)" eh="b681a1b4" />
+    <e k="sf_rr_2" v="Slow (0.5x)" eh="db69874d" />
+    <e k="sf_rr_3" v="Normal (1.0x)" eh="930452c1" />
+    <e k="sf_rr_4" v="Fast (1.5x)" eh="4c8ebfdb" />
+    <e k="sf_rr_5" v="Very Fast (2.0x)" eh="bd682dd5" />
+    <e k="sf_layer_1" v="Off" eh="d15305d7" />
+    <e k="sf_layer_2" v="Nitrogen" eh="1e9ef3ba" />
+    <e k="sf_layer_3" v="Phosphorus" eh="eb4f2688" />
+    <e k="sf_layer_4" v="Potassium" eh="3a4edc67" />
+    <e k="sf_layer_5" v="pH" eh="397dff20" />
+    <e k="sf_layer_6" v="Org Matter" eh="d2e254bc" />
+    <e k="sf_layer_7" v="Urgency" eh="c94e3850" />
+    <e k="sf_layer_8" v="Weed" eh="2b75024d" />
+    <e k="sf_layer_9" v="Pest" eh="8f2aee79" />
+    <e k="sf_layer_10" v="Disease" eh="e7067a8c" />
+    <e k="sf_layer_11" v="Compaction" eh="19cf3ee7" />
+    <e k="sf_density_1" v="Low" eh="28d0edd0" />
+    <e k="sf_density_2" v="Medium" eh="87f8a6ab" />
+    <e k="sf_density_3" v="High" eh="655d20c1" />
+
+    <!-- ======================================================
+         SETTINGS PANEL - ADMIN ACTION ITEMS
+         ====================================================== -->
+    <e k="sf_admin_save_label" v="Save Soil Data" eh="d4e9a279" />
+    <e k="sf_admin_save_desc" v="Force-save all soil data now" eh="f365613a" />
+    <e k="sf_admin_reset_label" v="Reset All Settings" eh="6e7d5f9f" />
+    <e k="sf_admin_reset_desc" v="Restore every setting to its default" eh="599b7454" />
+    
+    <e k="sf_panel_hdr_field_tools" v="Field Tools" eh="2b250a56" />
+    <e k="sf_nav_field_tools_label" v="Field Tools" eh="2b250a56" />
+    <e k="sf_nav_field_tools_desc" v="Open specific tools to inspect and modify field states" eh="360db19b" />
+    
+    <e k="sf_panel_hdr_vehicle_tools" v="Vehicle Tools" eh="9b6d6e4c" />
+    <e k="sf_nav_vehicle_tools_label" v="Vehicle Tools" eh="9b6d6e4c" />
+    <e k="sf_nav_vehicle_tools_desc" v="Open specific tools for connected vehicles and implements" eh="1a8b2100" />
+    <e k="sf_admin_drain_label" v="Drain Vehicle Tanks" eh="d216b101" />
+    <e k="sf_admin_drain_desc" v="Empty sprayer + implements (50% refund)" eh="5e048a34" />
+    <e k="sf_admin_field_info_label" v="Current Field Info" eh="5df500d6" />
+    <e k="sf_admin_field_info_desc" v="Soil data for the field at your position" eh="b7e2a72d" />
+    <e k="sf_admin_field_forecast_label" v="Field Forecast" eh="1df41470" />
+    <e k="sf_admin_field_forecast_desc" v="Yield forecast for field at position" eh="67e56b9d" />
+    <e k="sf_admin_list_fields_label" v="List All Fields" eh="efeb1b25" />
+    <e k="sf_admin_list_fields_desc" v="Dump all field soil data to game log" eh="c9fa812e" />
+    <e k="sf_admin_field_set_state_label" v="Set Field State" eh="5b0d7a31" />
+    <e k="sf_admin_field_set_state_desc" v="Manually tweak N, P, K, pH, and OM values for current field" eh="a491e190" />
+    <e k="sf_admin_field_recover_label" v="Recover Field" eh="e1c82ff0" />
+    <e k="sf_admin_field_recover_desc" v="Reset the current field to default safe values (fix mistakes)" eh="68b687a2" />
+    <e k="sf_infobox_title" v="Soil Nutrients" eh="64377acf" />
+    <e k="sf_infobox_grade" v="Soil Grade" eh="65d1be5f" />
+    <e k="sf_infobox_needs" v="Needs" eh="94d6125d" />
+    <e k="sf_infobox_fertilizer" v="Fertilizer" eh="cd248829" />
+
+    <!-- ======================================================
+         FIELD INFO BOX (native FS25 FIELD INFO panel extension)
+         ====================================================== -->
+    <e k="sf_fieldinfo_box_title" v="Soil Nutrients" eh="64377acf" />
+    <e k="sf_fieldinfo_grade" v="Soil Grade" eh="65d1be5f" />
+    <e k="sf_fieldinfo_yield" v="Yield" eh="97345487" />
+    <e k="sf_fieldinfo_rotation" v="Rotation" eh="f1a42bd4" />
+		<e k="sf_fieldinfo_disease" v="[EN] Active Disease" eh="a94ce36d" />
+		<e k="sf_fieldinfo_burn_risk" v="[EN] Amend. burn risk" eh="759e4661" />
+		<e k="sf_fieldinfo_sim_status" v="[EN] Sim Status" eh="c39e57f0" />
+    <e k="sf_fieldinfo_needs" v="Needs" eh="94d6125d" />
+    <e k="sf_field" v="Field" eh="6f16a5f8" />
+    <e k="sf_no_field" v="No field selected" eh="717ff56f" />
+    <e k="sf_overall_Good" v="Good" eh="0c6ad70b" />
+    <e k="sf_overall_Fair" v="Fair" eh="f7f20cf0" />
+    <e k="sf_overall_Poor" v="Poor" eh="0e94d017" />
+    <e k="sf_cell_report" v="Cell Report" eh="2a403943" />
+    <e k="sf_cell_no_data_title" v="No cell data found" eh="dc41c753" />
+    <e k="sf_cell_no_data" v="No soil data at this location" eh="5dfa58aa" />
+    <e k="sf_field_avg" v="Field avg" eh="e01500f8" />
+    <e k="sf_cell" v="Cell" eh="1a66ab62" />
+    <e k="sf_cell_dialog_title" v="Soil Cell Inspection" eh="7ce7fc03" />
+    <e k="sf_cell_sidebar_header" v="Cell Details" eh="6fc5243e" />
+    <e k="sf_cell_coord" v="Coordinates" eh="99171d3a" />
+    <e k="sf_cell_click_hint" v="Click the map to inspect a soil cell" eh="fc9d240b" />
+
+    <!-- ======================================================
+         SMART SYSTEMS (admin panel section)
+         ====================================================== -->
+    <e k="sf_panel_hdr_smart_systems"      v="Smart Systems" />
+    <e k="sf_nav_smart_systems_label"      v="Smart Systems" />
+    <e k="sf_nav_smart_systems_desc"       v="Configure Smart Sensor, See &amp; Spray and Variable Rate systems" />
+    <e k="sf_nav_tuning_label"            v="Constants Tuning Editor" />
+    <e k="sf_nav_tuning_desc"             v="Fine-tune simulation constants: depletion rates, stress growth, starting soil values" />
+    <e k="sf_nav_crop_tuning_label"       v="Crop Tuning Editor" />
+    <e k="sf_nav_crop_tuning_desc"        v="Adjust per-crop N/P/K requirements; add crops via soilCropTuning.xml" />
+    <e k="sf_panel_hdr_smart_sensor_sys"   v="Smart Sensor System" />
+    <e k="sf_panel_hdr_see_spray_sys"      v="See &amp; Spray System" />
+    <e k="sf_panel_hdr_var_rate_sys"       v="Variable Rate System" />
+    <e k="sf_smart_sensor_short"           v="Smart Sensor" />
+    <e k="sf_smart_sensor_long"            v="Enable or disable the Smart Spray Sensor system" />
+    <e k="sf_see_and_spray_short"          v="See &amp; Spray" />
+    <e k="sf_see_and_spray_long"           v="Enable or disable the See &amp; Spray precision spraying system" />
+    <e k="sf_variable_rate_short"          v="Variable Rate" />
+    <e k="sf_variable_rate_long"           v="Enable or disable Variable Rate Application based on soil deficits" />
+    <e k="sf_desc_smartSensorEnabled"      v="Allow players to use Smart Sensor boom-section control based on live soil data" />
+    <e k="sf_desc_seeAndSprayEnabled"      v="Suppress boom sections over areas that do not need spraying" />
+    <e k="sf_config_seeSpray"              v="See &amp; Spray" />
+    <e k="sf_config_seeSprayWeed"          v="See &amp; Spray: Weed" />
+    <e k="sf_config_seeSprayPest"          v="See &amp; Spray: Pest" />
+    <e k="sf_config_seeSprayDisease"       v="See &amp; Spray: Disease" />
+    <e k="sf_desc_variableRateEnabled"     v="Adjust application rate per section based on soil nutrient deficits" />
+    <e k="sf_panel_hdr_field_boundary"     v="Field Boundary Control" />
+    <e k="sf_field_boundary_short"         v="Boundary Control" />
+    <e k="sf_field_boundary_long"          v="Enable or disable automatic field boundary section control" />
+    <e k="sf_desc_fieldBoundaryControl"    v="Automatically shuts off boom sections that extend outside field boundaries, preventing off-field product application." />
+    <e k="sf_panel_hdr_overlap_prev"      v="Overlap Prevention" />
+    <e k="sf_overlap_prev_short"           v="Overlap Prevention" />
+    <e k="sf_overlap_prev_long"            v="Enable or disable density-map-based overlap prevention" />
+    <e k="sf_desc_overlapPrevention"       v="Automatically shuts off boom sections over ground that is already fully fertilized, preventing wasteful re-application on overlapping swaths." />
+
+
+    <!-- ======================================================
+         SMART SENSOR PANEL
+         ====================================================== -->
+    <e k="sf_sensor_panel_title" v="SMART SENSORS" eh="33809906" />
+    <e k="sf_sensor_pest"        v="Pest Sensor" />
+    <e k="sf_sensor_disease"     v="Disease Sensor" />
+    <e k="sf_sensor_nutrient"    v="Nutrient Sensor" />
+    <e k="sf_sensor_state_on"    v="ON" />
+    <e k="sf_sensor_state_off"   v="OFF" />
+
+    <!-- ======================================================
+         SEE & SPRAY PANEL
+         ====================================================== -->
+    <e k="sf_see_spray_panel_title" v="SEE &amp; SPRAY" eh="a7e00bf0" />
+    <e k="sf_see_spray_pest"        v="Pest" />
+    <e k="sf_see_spray_disease"     v="Disease" />
+    <e k="sf_see_spray_weed"        v="Weed" />
+    <e k="sf_see_spray_suppressed"  v="All sections suppressed: no pressure detected" />
+    <e k="sf_see_spray_protected"   v="0% (Protected)" />
+
+    <!-- ======================================================
+         VARIABLE RATE PANEL
+         ====================================================== -->
+    <e k="sf_var_rate_panel_title" v="VARIABLE RATE" eh="799c3bf7" />
+    <e k="sf_var_rate_label"       v="Var. Rate" />
+
+    <!-- input action display names -->
+    <e k="action_SF_SENSOR_PEST"      v="SF: Toggle Pest Sensor" />
+    <e k="action_SF_SENSOR_DISEASE"   v="SF: Toggle Disease Sensor" />
+    <e k="action_SF_SENSOR_NUTRIENT"  v="SF: Toggle Nutrient Sensor" />
+    <e k="action_SF_SEE_SPRAY_PEST"   v="SF: Toggle See &amp; Spray Pest" />
+    <e k="action_SF_SEE_SPRAY_DISEASE" v="SF: Toggle See &amp; Spray Disease" eh="205a3668" />
+    <e k="action_SF_SEE_SPRAY_WEED"   v="SF: Toggle See &amp; Spray Weed" />
+    <e k="action_SF_VARIABLE_RATE"    v="SF: Toggle Variable Rate" />
+    <e k="sf_guide_sub_1" v="[EN] Overview - What this mod tracks and why it matters" eh="69091cec" />
+    <e k="sf_guide_sub_2" v="[EN] HUD Guide - Reading the nutrient bars and on-screen indicators" eh="da09523b" />
+    <e k="sf_guide_sub_3" v="[EN] Workflow - Your daily and seasonal soil management routine" eh="438cd61b" />
+    <e k="sf_guide_sub_4" v="[EN] Products - What each fertilizer affects and when to use it" eh="ab1d5b05" />
+    <e k="sf_guide_sub_5" v="[EN] F.A.Q. - Common questions answered" eh="b383de9c" />
+    <e k="sf_guide_p1_01" v="WHAT IS THIS MOD" eh="fe4d3283" />
+    <e k="sf_guide_p1_02" v="Tracks 5 soil nutrients per field across your" eh="93e6595b" />
+    <e k="sf_guide_p1_03" v="farm. Crops deplete nutrients on harvest." eh="5e6dc5a8" />
+    <e k="sf_guide_p1_04" v="Fertilizer replenishes them. Weather and" eh="325d9382" />
+    <e k="sf_guide_p1_05" v="seasons add realistic pressure over time." eh="bd62219e" />
+    <e k="sf_guide_p1_06" v="THE 5 SOIL PARAMETERS" eh="6c5948d1" />
+    <e k="sf_guide_p1_07" v="N   Nitrogen       Fast depletion. Every harvest." eh="df28927d" />
+    <e k="sf_guide_p1_08" v="P   Phosphorus     Slow depletion. Root crops." eh="651919e6" />
+    <e k="sf_guide_p1_09" v="K   Potassium      Root crops deplete this heavily." eh="e23e2d33" />
+    <e k="sf_guide_p1_10" v="OM  Organic Matter Builds slowly over many seasons." eh="b235300c" />
+    <e k="sf_guide_p1_11" v="pH  Soil acidity.  Target range: 6.5 – 7.0." eh="e8145861" />
+    <e k="sf_guide_p1_12" v="STATUS LEVELS" eh="b081c2c6" />
+    <e k="sf_guide_p1_13" v="GOOD (green)  At or above crop's optimal target." eh="a081208f" />
+    <e k="sf_guide_p1_14" v="No action needed this season." eh="58b36ac2" />
+    <e k="sf_guide_p1_15" v="FAIR (yellow) Below optimal." eh="0d30dbe4" />
+    <e k="sf_guide_p1_16" v="Plan a top-up. Yield slightly reduced." eh="0363160b" />
+    <e k="sf_guide_p1_17" v="POOR (red)    Below minimum threshold." eh="96f2a246" />
+    <e k="sf_guide_p1_18" v="[EN]   Act now - yield impact is severe." eh="587bdd4a" />
+    <e k="sf_guide_p1_19" v="QUICK START (5 STEPS)" eh="f1bcfcdb" />
+    <e k="sf_guide_p1_20" v="1. Open PDA (game menu) &gt; Soil &amp; Fertilizer." eh="22539c14" />
+    <e k="sf_guide_p1_21" v="2. Check Farm Overview for red-flagged fields." eh="d4e823e8" />
+    <e k="sf_guide_p1_22" v="3. Use Treatment Plan to see what's needed." eh="1a0c7961" />
+    <e k="sf_guide_p1_23" v="4. Apply the right fertilizer product." eh="b44bcac2" />
+    <e k="sf_guide_p1_24" v="[EN] 5. Harvest normally - nutrients auto-deduct." eh="fa399c0f" />
+    <e k="sf_guide_p1_25" v="TOOLS AT A GLANCE" eh="103ce1b5" />
+    <e k="sf_guide_p1_26" v="HUD Bars     Soil levels for your current field." eh="4d0661d7" />
+    <e k="sf_guide_p1_27" v="[EN]   Key: Toggle Soil HUD (ships unbound)." eh="4e3fc48e" />
+    <e k="sf_guide_p1_28" v="PDA Screen   Full farm overview + treatment plan." eh="a6cc969d" />
+    <e k="sf_guide_p1_29" v="[EN]   Open the ESC menu, Soil &amp; Fertilizer tab." eh="3096c5f3" />
+    <e k="sf_guide_p1_30" v="Soil Map     Per-cell nutrient colour overlay." eh="1ade7e4f" />
+    <e k="sf_guide_p1_31" v="[EN]   Key: Cycle Soil Map Layer (ships unbound)." eh="80ee4072" />
+    <e k="sf_guide_p1_32" v="[EN] Field Detail Per-field breakdown popup." eh="b48eb562" />
+    <e k="sf_guide_p1_33" v="[EN]   Click any row in Farm Overview to open it." eh="56cbdc85" />
+    <e k="sf_guide_p1_34" v="Smart Sensor Blocks sections with no active need." eh="dd267572" />
+    <e k="sf_guide_p1_35" v="[EN]   Auto per section. Enable in the Admin panel." eh="2b3e6122" />
+    <e k="sf_guide_p1_36" v="See &amp; Spray  Live per-cell pressure in the vehicle." eh="cddacb27" />
+    <e k="sf_guide_p1_37" v="[EN]   Any sprayer with the See &amp; Spray shop config." eh="88f78e43" />
+    <e k="sf_guide_p1_38" v="Variable Rate Auto-adjusts boom rate from deficits." eh="38a5c159" />
+    <e k="sf_guide_p1_39" v="[EN]   Key: Toggle Variable Rate (Alt+7). Admin on." eh="3a71a237" />
+    <e k="sf_guide_p1_40" v="KEYBINDINGS" eh="07a9ae0d" />
+    <e k="sf_guide_p1_41" v="[EN] Most keys ship unbound. Four have defaults:" eh="d2a44aaa" />
+    <e k="sf_guide_p1_42" v="[EN] HUD Drag = Shift+H, Variable Rate = Alt+7," eh="4dde87a3" />
+    <e k="sf_guide_p1_43" v="[EN] Scout = Shift+K, Treatment = Shift+T." eh="74a97e3a" />
+    <e k="sf_guide_p1_44" v="[EN] Rebind any of them in Options &gt; Controls &gt; Mods." eh="a800a99e" />
+    <e k="sf_guide_p2_01" v="THE NUTRIENT BARS" eh="ad76f0e9" />
+    <e k="sf_guide_p2_02" v="The HUD shows one bar per nutrient: N P K OM pH." eh="b84d3955" />
+    <e k="sf_guide_p2_03" v="Bar fills left (0) to right (100 = maximum)." eh="fb617f3c" />
+    <e k="sf_guide_p2_04" v="Bar colour tells you status at a glance." eh="e07e4240" />
+    <e k="sf_guide_p2_05" v="THE THREE TICK MARKS" eh="70556f5d" />
+    <e k="sf_guide_p2_06" v="Every bar has three small vertical tick marks." eh="65bb2211" />
+    <e k="sf_guide_p2_07" v="[EN] ORANGE tick - Poor/Fair boundary." eh="5f9f1409" />
+    <e k="sf_guide_p2_08" v="Bar is RED below this line." eh="4cebe452" />
+    <e k="sf_guide_p2_09" v="Your soil is in POOR condition." eh="7a3175e4" />
+    <e k="sf_guide_p2_10" v="Action: apply fertilizer immediately." eh="209e2635" />
+    <e k="sf_guide_p2_11" v="[EN] YELLOW tick - Fair/Good boundary." eh="f7a41325" />
+    <e k="sf_guide_p2_12" v="Bar is YELLOW between orange and yellow ticks." eh="cac82a8d" />
+    <e k="sf_guide_p2_13" v="[EN]   Your soil is FAIR - below the crop's optimum." eh="320016a7" />
+    <e k="sf_guide_p2_14" v="Action: plan a top-up this season." eh="3cf7dfa3" />
+    <e k="sf_guide_p2_15" v="[EN] CYAN tick - Your planted crop's optimal target." eh="6a0b26f8" />
+    <e k="sf_guide_p2_16" v="Reach this point for maximum yield." eh="cc7c263f" />
+    <e k="sf_guide_p2_17" v="Bar is GREEN when you reach it." eh="b5e669ea" />
+    <e k="sf_guide_p2_18" v="Each crop has different N/P/K targets." eh="d25b96a5" />
+    <e k="sf_guide_p2_19" v="THE GHOST BAR" eh="becfc79a" />
+    <e k="sf_guide_p2_20" v="A faint extension of the bar (same colour, dimmer)." eh="98f8ec88" />
+    <e k="sf_guide_p2_21" v="Shows your projected level AFTER applying the" eh="61741e0c" />
+    <e k="sf_guide_p2_22" v="fertilizer currently loaded in your sprayer." eh="7f65010e" />
+    <e k="sf_guide_p2_23" v="Drive to a field with a loaded sprayer to see it." eh="771539b2" />
+    <e k="sf_guide_p2_24" v="Use it to avoid wasting fertilizer by over-applying." eh="23015626" />
+    <e k="sf_guide_p2_25" v="READING THE NUMBERS" eh="1764c3ed" />
+    <e k="sf_guide_p2_26" v="Format:  value  /  target  ( +projected )" eh="6368d79f" />
+    <e k="sf_guide_p2_27" v="Example: 245 / 320 (+85)" eh="b40caf59" />
+    <e k="sf_guide_p2_28" v="" eh="d41d8cd9" />
+    <e k="sf_guide_p2_29" v="245  = your current nitrogen level in ppm" eh="fd4fee69" />
+    <e k="sf_guide_p2_30" v="320  = the crop's optimal nitrogen target" eh="29f8fc0d" />
+    <e k="sf_guide_p2_31" v="+85  = how much your sprayer load will add" eh="00ac0744" />
+    <e k="sf_guide_p2_32" v="STATUS COLOURS" eh="e29e5046" />
+    <e k="sf_guide_p2_33" v="RED bar    Below the orange tick (POOR)." eh="f9522ff8" />
+    <e k="sf_guide_p2_34" v="Yield penalty. Apply now." eh="121691a9" />
+    <e k="sf_guide_p2_35" v="YELLOW bar Between orange and yellow ticks (FAIR)." eh="3c16bbc5" />
+    <e k="sf_guide_p2_36" v="Slight penalty. Plan ahead." eh="74d99045" />
+    <e k="sf_guide_p2_37" v="GREEN bar  Above the yellow tick (GOOD)." eh="922aa27a" />
+    <e k="sf_guide_p2_38" v="At or above crop optimal. No action." eh="37eb57bb" />
+    <e k="sf_guide_p2_39" v="SMART SYSTEM PANELS (VWW sprayer required)" eh="0aabd1ee" />
+    <e k="sf_guide_p2_40" v="Three panels appear when in a VWW-capable sprayer:" eh="94268ff4" />
+    <e k="sf_guide_p2_41" v="Smart Sensor / See &amp; Spray / Variable Rate." eh="c55d00f9" />
+    <e k="sf_guide_p2_42" v="Enable each via Admin &gt; Smart Systems in Settings." eh="1148de7e" />
+    <e k="sf_guide_p2_43" v="FREE PANEL LAYOUT" eh="49225d9e" />
+    <e k="sf_guide_p2_44" v="Enable in Settings &gt; Display. Use Shift+H to drag." eh="d0d2147c" />
+    <e k="sf_guide_p2_45" v="Press [-] in any title bar to collapse a panel." eh="44f81359" />
+    <e k="sf_guide_p3_01" v="THE FARMING CYCLE" eh="168fa544" />
+    <e k="sf_guide_p3_02" v="DEPLETE  Harvest removes N/P/K from soil." eh="cc585bcd" />
+    <e k="sf_guide_p3_03" v="The amount depends on crop type and yield." eh="261e13ac" />
+    <e k="sf_guide_p3_04" v="REPLENISH Apply fertilizer to restore nutrients." eh="91b11b7a" />
+    <e k="sf_guide_p3_05" v="BALANCE  pH and OM change slowly over time." eh="d6421178" />
+    <e k="sf_guide_p3_06" v="Requires long-term management." eh="7adc65a7" />
+    <e k="sf_guide_p3_07" v="DAILY HABITS" eh="9df55db7" />
+    <e k="sf_guide_p3_08" v="1. Glance at the HUD before working a field." eh="73ebf080" />
+    <e k="sf_guide_p3_09" v="2. Red bar = apply fertilizer before or after crop." eh="b0e925a7" />
+    <e k="sf_guide_p3_10" v="3. Yellow bar = note the field, treat this season." eh="c93dd62c" />
+    <e k="sf_guide_p3_11" v="4. Green bar = carry on, nothing needed." eh="107f713e" />
+    <e k="sf_guide_p3_12" v="WEEKLY ROUTINE" eh="a303bfde" />
+    <e k="sf_guide_p3_13" v="Open PDA &gt; Treatment Plan tab." eh="2e03b237" />
+    <e k="sf_guide_p3_14" v="Fields are sorted by urgency (worst first)." eh="dece938b" />
+    <e k="sf_guide_p3_15" v="[EN] Work top-down - treat highest-priority fields first." eh="4df4bfda" />
+    <e k="sf_guide_p3_16" v="Click a row to open detailed field view." eh="147b8267" />
+    <e k="sf_guide_p3_17" v="READING THE TREATMENT PLAN" eh="ff6ee8e4" />
+    <e k="sf_guide_p3_18" v="Priority scores weigh how far below target each" eh="39d2360b" />
+    <e k="sf_guide_p3_19" v="nutrient is. A field in the red on two nutrients" eh="dc519211" />
+    <e k="sf_guide_p3_20" v="ranks higher than one with a single fair level." eh="41d157db" />
+    <e k="sf_guide_p3_21" v="PRE-PLANTING CHECKLIST" eh="14b36869" />
+    <e k="sf_guide_p3_22" v="[EN] 1. Check N level - depletes every harvest." eh="c5c2a681" />
+    <e k="sf_guide_p3_23" v="Apply nitrogen if FAIR or POOR." eh="4c69f9f8" />
+    <e k="sf_guide_p3_24" v="[EN] 2. Check P and K - change more slowly." eh="f121afca" />
+    <e k="sf_guide_p3_25" v="Top up if below the fair threshold." eh="81a25810" />
+    <e k="sf_guide_p3_26" v="[EN] 3. Check pH - lime if acidic, gypsum if alkaline." eh="29b4ac85" />
+    <e k="sf_guide_p3_27" v="[EN] 4. Check OM - add manure or compost if low." eh="d1ead06b" />
+    <e k="sf_guide_p3_28" v="POST-HARVEST ACTIONS" eh="eb52e29f" />
+    <e k="sf_guide_p3_29" v="[EN] 1. Nitrogen is depleted - apply fertilizer soon." eh="42800253" />
+    <e k="sf_guide_p3_30" v="2. Legume crops (soy, clover) add free N" eh="75f466af" />
+    <e k="sf_guide_p3_31" v="bonus for the NEXT season automatically." eh="80169436" />
+    <e k="sf_guide_p3_32" v="3. Add manure or compost to build OM long-term." eh="dc25a4c7" />
+    <e k="sf_guide_p3_33" v="SEASONAL NOTES" eh="bb392619" />
+    <e k="sf_guide_p3_34" v="SPRING  N demand peaks. Apply before planting." eh="b402526b" />
+    <e k="sf_guide_p3_35" v="SUMMER  Monitor pest and disease pressure." eh="76b840ad" />
+    <e k="sf_guide_p3_36" v="AUTUMN  Avoid heavy N before forecast rain" eh="1d1c0439" />
+    <e k="sf_guide_p3_37" v="(rain leaches N from soil)." eh="6c48f9c9" />
+    <e k="sf_guide_p3_38" v="WINTER  Fallow fields slowly recover nutrients." eh="b68db0d1" />
+    <e k="sf_guide_p3_39" v="Leave a field bare to let it rest." eh="0f67aea5" />
+		<e k="sf_guide_p3_40" v="[EN] SOIL COMPACTION" eh="b0b6c5c6" />
+		<e k="sf_guide_p3_41" v="[EN] Heavy vehicles (8t+) compact the soil they" eh="ef98c98b" />
+		<e k="sf_guide_p3_42" v="[EN] drive over, which lowers nutrient uptake." eh="f3adff1d" />
+		<e k="sf_guide_p3_43" v="[EN] A subsoiler pass relieves it. The whole" eh="7bb6f80d" />
+		<e k="sf_guide_p3_44" v="[EN] mechanic can be toggled off in Settings." eh="e65b251c" />
+    <e k="sf_guide_p4_01" v="NITROGEN (N) PRODUCTS" eh="6040f0f5" />
+    <e k="sf_guide_p4_02" v="UAN Solution   High N, fast release liquid." eh="60baf1c0" />
+    <e k="sf_guide_p4_03" v="Urea           High N, standard solid form." eh="7619f3d7" />
+    <e k="sf_guide_p4_04" v="AMS            Nitrogen + minor sulphur benefit." eh="9430151c" />
+    <e k="sf_guide_p4_05" v="Manure         Moderate N + large OM boost." eh="36e4eeef" />
+    <e k="sf_guide_p4_06" v="Biosolids      N + P + large OM boost." eh="70b8003e" />
+    <e k="sf_guide_p4_07" v="Digestate      Moderate N + light OM benefit." eh="70740674" />
+    <e k="sf_guide_p4_08" v="PHOSPHORUS (P) PRODUCTS" eh="b143a8c7" />
+    <e k="sf_guide_p4_09" v="MAP            High P, small N contribution." eh="f7e3a5e4" />
+    <e k="sf_guide_p4_10" v="DAP            High P + nitrogen blend." eh="1674361e" />
+    <e k="sf_guide_p4_11" v="Liquid MAP     High P, faster uptake." eh="59782949" />
+    <e k="sf_guide_p4_12" v="Liquid DAP     High P + N, liquid form." eh="6eb70f1d" />
+    <e k="sf_guide_p4_13" v="Biosolids      P + N + OM. Efficient multi-nutrient." eh="7adb8104" />
+    <e k="sf_guide_p4_14" v="POTASSIUM (K) PRODUCTS" eh="7a9f5cc7" />
+    <e k="sf_guide_p4_15" v="Potash         High K, solid form." eh="cb71f3a0" />
+    <e k="sf_guide_p4_16" v="Liquid Potash  High K, liquid. Faster uptake." eh="0c3d2ad4" />
+		<e k="sf_guide_p4_40" v="[EN] CROP PROTECTION" eh="f9ce6483" />
+		<e k="sf_guide_p4_41" v="[EN] Herbicide    Cuts weed pressure." eh="48782b85" />
+		<e k="sf_guide_p4_42" v="[EN] Insecticide  Cuts pest pressure." eh="de909cc7" />
+		<e k="sf_guide_p4_43" v="[EN] Fungicide    Cuts disease pressure." eh="3aa90ba7" />
+		<e k="sf_guide_p4_44" v="[EN] Scout a field (Shift+K) to name its disease" eh="69b3753d" />
+		<e k="sf_guide_p4_45" v="[EN]   and pick a targeted fungicide for it." eh="1ff955ce" />
+		<e k="sf_guide_p4_46" v="[EN] Treatment (Shift+T) lists what each field" eh="ccc651dc" />
+		<e k="sf_guide_p4_47" v="[EN]   needs right now, product by product." eh="2a63f8c5" />
+    <e k="sf_guide_p4_17" v="pH CORRECTION" eh="dfe729d7" />
+    <e k="sf_guide_p4_18" v="Target range: 6.5 – 7.0 for most crops." eh="3fd904c3" />
+    <e k="sf_guide_p4_19" v="" eh="d41d8cd9" />
+    <e k="sf_guide_p4_20" v="pH too LOW (acidic, below 6.5):" eh="0ec6357e" />
+    <e k="sf_guide_p4_21" v="[EN]   Apply LIME - raises pH toward neutral." eh="6595685a" />
+    <e k="sf_guide_p4_22" v="pH too HIGH (alkaline, above 7.5):" eh="4204b7df" />
+    <e k="sf_guide_p4_23" v="[EN]   Apply GYPSUM - lowers pH toward neutral." eh="319aa724" />
+    <e k="sf_guide_p4_24" v="Allow 1–2 seasons for full normalization." eh="1f31526d" />
+    <e k="sf_guide_p4_25" v="ORGANIC MATTER (OM)" eh="4b06f65b" />
+    <e k="sf_guide_p4_26" v="Manure         Best OM builder. Also adds N." eh="99834812" />
+    <e k="sf_guide_p4_27" v="Compost        Moderate OM, well-balanced." eh="d9b0e2f9" />
+    <e k="sf_guide_p4_28" v="Biosolids      OM + N + P. Very efficient." eh="ba425a0e" />
+    <e k="sf_guide_p4_29" v="Digestate      Light OM benefit." eh="73cd0835" />
+    <e k="sf_guide_p4_30" v="Fallow (bare field) slowly recovers OM over time." eh="da732797" />
+    <e k="sf_guide_p4_31" v="APPLICATION TIPS" eh="180e4a50" />
+    <e k="sf_guide_p4_32" v="* Load fertilizer and check the ghost bar first." eh="2126b07c" />
+    <e k="sf_guide_p4_33" v="It shows your projected result before you apply." eh="7ee23768" />
+    <e k="sf_guide_p4_34" v="* Liquid products generally work faster than solid." eh="a5b6f4a7" />
+    <e k="sf_guide_p4_35" v="[EN] * Manure improves OM AND adds N - very efficient." eh="18ca8c3e" />
+    <e k="sf_guide_p4_36" v="* Apply liquid N before rain if possible" eh="50d601b0" />
+    <e k="sf_guide_p4_37" v="(rain leaches some nitrogen after application)." eh="c10189dd" />
+    <e k="sf_guide_p4_38" v="* Check crop targets for what you're planting" eh="a3ccec1e" />
+    <e k="sf_guide_p4_39" v="[EN]   - different crops need different NPK ratios." eh="a83d4f85" />
+    <e k="sf_guide_p5_01" v="[EN] MY BARS ARE ALWAYS EMPTY - IS IT BROKEN?" eh="5cbd724e" />
+    <e k="sf_guide_p5_02" v="No. Soil starts at low base levels on a new save." eh="459b03bb" />
+    <e k="sf_guide_p5_03" v="A field that was never fertilized shows real values." eh="0d7762f2" />
+    <e k="sf_guide_p5_04" v="Apply fertilizer to build levels over time." eh="4419bc2a" />
+    <e k="sf_guide_p5_05" v="[EN] This is intentional - it reflects real soil depletion." eh="510b0d5a" />
+    <e k="sf_guide_p5_06" v="WHERE DO I ASSIGN KEYBOARD SHORTCUTS?" eh="0717d029" />
+    <e k="sf_guide_p5_07" v="Options &gt; Controls &gt; Mods" eh="7cf00a23" />
+    <e k="sf_guide_p5_08" v="[EN] Most SF_ keys ship unbound. Four have defaults:" eh="aa3dd3e1" />
+    <e k="sf_guide_p5_09" v="[EN] HUD Drag Shift+H, Variable Rate Alt+7, Scout" eh="3f2f823e" />
+    <e k="sf_guide_p5_10" v="[EN] Shift+K, Treatment Shift+T. Rebind them in Mods." eh="28bfb301" />
+    <e k="sf_guide_p5_11" v="WHY DID MY NITROGEN DROP AFTER RAIN?" eh="114dc15a" />
+    <e k="sf_guide_p5_12" v="Heavy rain leaches nitrogen from soil." eh="e8e84bec" />
+    <e k="sf_guide_p5_13" v="This is intentional and realistic." eh="e3636ff4" />
+    <e k="sf_guide_p5_14" v="Plan N applications before dry weather," eh="795c7892" />
+    <e k="sf_guide_p5_15" v="not before heavy rain forecasts." eh="73782fd0" />
+    <e k="sf_guide_p5_16" v="You can adjust rain sensitivity in Settings." eh="2b64da19" />
+    <e k="sf_guide_p5_17" v="WHAT IS THE GHOST BAR?" eh="f0a1df7e" />
+    <e k="sf_guide_p5_18" v="The faint extension on a bar shows how much" eh="6b72696f" />
+    <e k="sf_guide_p5_19" v="your loaded sprayer will add if applied here." eh="dfee8857" />
+    <e k="sf_guide_p5_20" v="Load a fertilizer into a sprayer, drive to any" eh="605a9e8e" />
+    <e k="sf_guide_p5_21" v="field, and the ghost bar appears automatically." eh="0c120b03" />
+    <e k="sf_guide_p5_22" v="DO I NEED TO FERTILIZE EVERY SEASON?" eh="778fc0ad" />
+    <e k="sf_guide_p5_23" v="Nitrogen: Yes, every season if possible." eh="5232d8d2" />
+    <e k="sf_guide_p5_24" v="It depletes heavily on every harvest." eh="696ed55e" />
+    <e k="sf_guide_p5_25" v="P and K: Every 2–3 seasons is usually enough." eh="0757cb47" />
+    <e k="sf_guide_p5_26" v="Organic OM: Long-term. Add manure once a year." eh="78827593" />
+    <e k="sf_guide_p5_27" v="pH: Only when outside the 6.5–7.0 range." eh="373553dc" />
+    <e k="sf_guide_p5_28" v="HOW DO THE SMART SENSOR SYSTEMS WORK?" eh="3b9aa5b3" />
+    <e k="sf_guide_p5_29" v="Smart Sensor blocks individual boom sections when" eh="ec681a8d" />
+    <e k="sf_guide_p5_30" v="no need is detected (no pest, disease, or nutrient" eh="22de015a" />
+    <e k="sf_guide_p5_31" v="deficit). See &amp; Spray shows live pressure per cell." eh="7bba77a1" />
+    <e k="sf_guide_p5_32" v="Variable Rate adjusts boom output from soil data." eh="a820fc55" />
+    <e k="sf_guide_p5_33" v="All 3 need a VWW-capable sprayer. Enable via" eh="c3fdd607" />
+    <e k="sf_guide_p5_34" v="Settings &gt; Admin &gt; Smart Systems." eh="628b6090" />
+    <e k="sf_guide_p5_35" v="CAN I USE THIS IN MULTIPLAYER?" eh="c58f827c" />
+    <e k="sf_guide_p5_36" v="Yes. The mod is fully multiplayer-compatible." eh="bb26b4d3" />
+    <e k="sf_guide_p5_37" v="Soil data is server-authoritative." eh="e8c6a85e" />
+    <e k="sf_guide_p5_38" v="Clients sync on join. Settings changes require" eh="1d2473fd" />
+    <e k="sf_guide_p5_39" v="admin permissions in multiplayer sessions." eh="a48c5146" />
+    <e k="sf_guide_p5_40" v="HOW DOES SOIL AFFECT YIELD?" eh="456d3c9f" />
+    <e k="sf_guide_p5_41" v="[EN] GOOD soil: full yield - no penalty." eh="49e249c2" />
+    <e k="sf_guide_p5_42" v="FAIR soil: ~5-15% yield penalty per nutrient." eh="bced6a1c" />
+    <e k="sf_guide_p5_43" v="POOR soil: up to 40% penalty. Correct it fast." eh="244d5bf2" />
+    <e k="sf_guide_p5_44" v="Penalties stack: POOR N + FAIR P = severe loss." eh="8afb61f9" />
+    <e k="sf_guide_title" v="[EN] Soil &amp; Fertilizer - Field Guide" eh="0e662248" />
+    <e k="sf_guide_tab_1" v="OVERVIEW" eh="3b9ae4ee" />
+    <e k="sf_guide_tab_2" v="HUD GUIDE" eh="843ca8c2" />
+    <e k="sf_guide_tab_3" v="WORKFLOW" eh="7337e059" />
+    <e k="sf_guide_tab_4" v="PRODUCTS" eh="d71bd8a0" />
+    <e k="sf_guide_tab_5" v="F.A.Q." eh="a922ea47" />
+    <e k="sf_report_fields_tracked"   v="追蹤的田地：" />
+    <e k="sf_report_rotation_bonus"   v="輪作獎勵" />
+    <e k="sf_report_rotation_fatigue" v="[EN] Fatigue: same crop" eh="7b173595" />
+    <e k="sf_report_rotation_ok"      v="輪作：正常" />
+    <e k="sf_report_rec_optimal"      v="土壤健康：最佳" />
+    <e k="sf_report_rec_good"         v="良好" />
+    <e k="sf_report_rec_fair"         v="一般" />
+    <e k="sf_report_rec_poor"         v="差" />
+    	<e k="sf_fieldsentry_asleep" v="sim asleep" eh="7d49241b" />
+    	<e k="sf_fs_reason_manual" v="manual" eh="3c78b355" />
+    	<e k="sf_fs_reason_npc" v="NPC contract" eh="2e1a268b" />
+    	<e k="sf_fs_reason_deco" v="decorative" eh="8a817367" />
+    <e k="input_SF_SCOUT" v="[EN] Scout Field for Disease" eh="34e6d14b" />
+    <e k="sf_scout_no_field" v="[EN] Stand on a field to scout it." eh="2c33ecb7" />
+    <e k="sf_scout_found" v="[EN] Field %d: %s detected (%d%% pressure). Best: %s" eh="d6af78b1" />
+    <e k="sf_scout_pressure" v="[EN] Field %d: disease pressure %d%% - scout again to identify it." eh="07d06c55" />
+    <e k="sf_scout_healthy" v="[EN] Field %d: no disease detected." eh="98e53fbf" />
+    <e k="sf_scout_clean" v="[EN] healthy" eh="741839f3" />
+    <e k="sf_treat_best" v="[EN] best" eh="db82206b" />
+    <e k="sf_disease_difficulty_short" v="[EN] Disease Difficulty" eh="882ec867" />
+    <e k="sf_disease_difficulty_long" v="[EN] How aggressively named crop diseases build up and how well fungicides work." eh="9027ce0f" />
+    <e k="sf_desc_diseaseDifficulty" v="[EN] Easy/Normal/Hard: named-disease pressure and fungicide efficacy." eh="83eb161e" />
+    <e k="sf_disease_difficulty_1" v="[EN] Easy" eh="7f943921" />
+    <e k="sf_disease_difficulty_2" v="[EN] Normal" eh="960b44c5" />
+    <e k="sf_disease_difficulty_3" v="[EN] Hard" eh="36561831" />
+		<e k="sf_dis_septoria_tritici" v="[EN] Septoria Tritici Blotch" eh="1cad9da1" />
+		<e k="sf_dis_fhb" v="[EN] Fusarium Head Blight" eh="28a0c2d7" />
+		<e k="sf_dis_ergot" v="[EN] Ergot" eh="cb0a1a23" />
+		<e k="sf_dis_stripe_rust" v="[EN] Stripe Rust" eh="122c2fef" />
+		<e k="sf_dis_leaf_rust" v="[EN] Leaf Rust" eh="2f14f2ea" />
+		<e k="sf_dis_powdery_mildew" v="[EN] Powdery Mildew" eh="011040a3" />
+		<e k="sf_dis_tan_spot" v="[EN] Tan Spot" eh="5717aeec" />
+		<e k="sf_dis_net_blotch" v="[EN] Net Blotch" eh="7aec2b24" />
+		<e k="sf_dis_ramularia" v="[EN] Ramularia Leaf Spot" eh="8355d8f8" />
+		<e k="sf_dis_crown_rust" v="[EN] Crown Rust" eh="b9acaa43" />
+		<e k="sf_dis_leaf_blotch" v="[EN] Leaf Blotch" eh="1f5f784d" />
+		<e k="sf_dis_nclb" v="[EN] Northern Corn Leaf Blight" eh="a3525b71" />
+		<e k="sf_dis_common_rust" v="[EN] Common Rust" eh="5f826210" />
+		<e k="sf_dis_gray_leaf_spot" v="[EN] Gray Leaf Spot" eh="b36e5db8" />
+		<e k="sf_dis_sclerotinia_stem" v="[EN] Sclerotinia Stem Rot" eh="190c8937" />
+		<e k="sf_dis_sunflower_rust" v="[EN] Sunflower Rust" eh="34f2a2be" />
+		<e k="sf_dis_downy_mildew" v="[EN] Downy Mildew" eh="b221542a" />
+		<e k="sf_dis_late_blight" v="[EN] Late Blight" eh="1bc14339" />
+		<e k="sf_dis_early_blight" v="[EN] Early Blight" eh="7511a654" />
+		<e k="sf_dis_cercospora_leaf" v="[EN] Cercospora Leaf Spot" eh="1ef824d7" />
+		<e k="sf_dis_frogeye" v="[EN] Frogeye Leaf Spot" eh="1924760e" />
+		<e k="sf_dis_white_mold" v="[EN] White Mold" eh="d833fbf0" />
+		<e k="sf_dis_phytophthora_root" v="[EN] Phytophthora Root Rot" eh="aa360e1e" />
+		<e k="sf_dis_asian_rust" v="[EN] Asian Soybean Rust" eh="fec3aa67" />
+		<e k="sf_dis_ascochyta_blight" v="[EN] Ascochyta Blight" eh="48dc1517" />
+		<e k="sf_dis_bean_anthracnose" v="[EN] Bean Anthracnose" eh="bd03acec" />
+		<e k="sf_dis_root_rot" v="[EN] Root Rot" eh="0f98f939" />
+		<e k="sf_dis_verticillium_wilt" v="[EN] Verticillium Wilt" eh="ca6dee69" />
+		<e k="sf_dis_leaf_spot" v="[EN] Leaf Spot" eh="2087d91f" />
+		<e k="sf_dis_alfalfa_rust" v="[EN] Alfalfa Rust" eh="31879f81" />
+		<e k="sf_dis_clover_anthracnose" v="[EN] Clover Anthracnose" eh="ca929ac0" />
+		<e k="sf_dis_pasmo" v="[EN] Pasmo" eh="4d3166ae" />
+		<e k="sf_dis_anthracnose" v="[EN] Anthracnose" eh="d5ea8b42" />
+		<e k="sf_dis_rust" v="[EN] Rust" eh="f5e265d6" />
+		<e k="sf_dis_taro_leaf_blight" v="[EN] Taro Leaf Blight" eh="37240d66" />
+		<e k="sf_dis_corm_rot" v="[EN] Corm Rot" eh="e1f1b9c1" />
+		<e k="sf_dis_early_leaf_spot" v="[EN] Early Leaf Spot" eh="f887d13d" />
+		<e k="sf_dis_late_leaf_spot" v="[EN] Late Leaf Spot" eh="a012753f" />
+		<e k="sf_dis_peanut_rust" v="[EN] Peanut Rust" eh="5e46fad0" />
+		<e k="sf_dis_pod_rot" v="[EN] Sclerotinia Pod Rot" eh="244ed19f" />
+		<e k="sf_chem_PROPICONAZOLE" v="[EN] Propiconazole" eh="920d7ec6" />
+		<e k="sf_chem_TEBUCONAZOLE" v="[EN] Tebuconazole" eh="3755d13c" />
+		<e k="sf_chem_PROTHIOCONAZOLE" v="[EN] Prothioconazole" eh="98cddda9" />
+		<e k="sf_chem_FLUSILAZOLE" v="[EN] Flusilazole" eh="f79343a9" />
+		<e k="sf_chem_CYPROCONAZOLE" v="[EN] Cyproconazole" eh="220d4dca" />
+		<e k="sf_chem_DIFENOCONAZOLE" v="[EN] Difenoconazole" eh="6f2dce44" />
+		<e k="sf_chem_AZOXYSTROBIN" v="[EN] Azoxystrobin" eh="34160dda" />
+		<e k="sf_chem_PYRACLOSTROBIN" v="[EN] Pyraclostrobin" eh="b5f07095" />
+		<e k="sf_chem_TRIFLOXYSTROBIN" v="[EN] Trifloxystrobin" eh="9d00f6d7" />
+		<e k="sf_chem_BOSCALID" v="[EN] Boscalid" eh="5c0a4c40" />
+		<e k="sf_chem_PENTHIOPYRAD" v="[EN] Penthiopyrad" eh="f790ed1a" />
+		<e k="sf_chem_CHLOROTHALONIL" v="[EN] Chlorothalonil" eh="67688d75" />
+		<e k="sf_chem_MANCOZEB" v="[EN] Mancozeb" eh="5117fb39" />
+		<e k="sf_chem_MANEB" v="[EN] Maneb" eh="879fac4d" />
+		<e k="sf_chem_METALAXYL" v="[EN] Metalaxyl" eh="2c4598e3" />
+		<e k="sf_chem_FOSETYL_AL" v="[EN] Fosetyl-Al" eh="d292d7c7" />
+		<e k="sf_chem_THIOPHANATE_METHYL" v="[EN] Thiophanate-methyl" eh="46dd6b58" />
+		<e k="sf_chem_SULFUR" v="[EN] Sulfur" eh="529df3e8" />
+		<e k="sf_chem_COPPER_HYDROXIDE" v="[EN] Copper Hydroxide" eh="6b294851" />
+		<e k="sf_chem_FLUDIOXONIL" v="[EN] Fludioxonil" eh="d6448fdb" />
+		<e k="sf_chem_METALAXYL_M" v="[EN] Metalaxyl-M" eh="706a0ca9" />
+		<e k="sf_chem_THIRAM" v="[EN] Thiram" eh="63e2540c" />
+		<e k="sf_chem_CAPTAN" v="[EN] Captan" eh="dc89f49c" />
+    <e k="sf_treat_cycle" v="[EN] Next Fungicide" eh="50e1cf57" />
+    <e k="sf_treat_apply" v="[EN] Apply Fungicide" eh="66b90889" />
+		<e k="sf_treat_vs" v="[EN] vs" eh="f4842dcb" />
+		<e k="sf_treat_applied" v="[EN] Applied %s: %d%% control, -%d pressure, %d-day protection, $%d" eh="03a47259" />
+		<e k="sf_treat_sent_hint" v="[EN] Treatment requested." eh="93be50ad" />
+    <e k="sf_scout_title" v="[EN] Field Scout" eh="f2699e28" />
+    <e k="sf_scout_hint" v="[EN] Cycle to a fungicide, then Apply." eh="32fb84f4" />
+    <e k="input_SF_TREATMENT" v="[EN] Open Soil Treatment Panel" eh="a14be056" />
+		<e k="sf_scout_tier_none" v="[EN] healthy" eh="741839f3" />
+		<e k="sf_scout_tier_mild" v="[EN] mild" eh="3cc4af7c" />
+		<e k="sf_scout_tier_moderate" v="[EN] moderate" eh="7f0217cd" />
+		<e k="sf_scout_tier_severe" v="[EN] severe" eh="e709e56a" />
+		<e k="sf_scout_pressure_label" v="[EN] Disease pressure" eh="49abd79e" />
+		<e k="sf_scout_budget" v="[EN] Budget" eh="822bead6" />
+		<e k="sf_scout_clean_title" v="[EN] No active disease" eh="6bc14095" />
+		<e k="sf_scout_clean_hint" v="[EN] Field looks healthy. You can still apply a preventative." eh="b81cdbda" />
+		<e k="sf_scout_disabled" v="[EN] Disease system disabled" eh="a2ffd328" />
+    <e k="sf_admin_field_set_disease_label" v="[EN] Set Field Disease" eh="faa773f5" />
+		<e k="sf_admin_field_set_disease_desc" v="[EN] Manually set the disease pressure (and disease type) for the current field" eh="d86eb3e1" />
+    </elements>
+</l10n>

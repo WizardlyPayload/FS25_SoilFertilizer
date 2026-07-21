@@ -1,0 +1,2331 @@
+-- =========================================================
+-- FS25 Realistic Soil & Fertilizer
+-- =========================================================
+-- Soil HUD Overlay - live field soil monitor
+-- Shows N/P/K/pH/OM for the field the player is standing on.
+-- Toggle with J key. Shift+H to enter HUD edit mode; RMB or Shift+H again to exit.
+-- =========================================================
+-- Author: TisonK
+-- =========================================================
+---@class SoilHUD
+
+SoilHUD = {}
+local SoilHUD_mt = Class(SoilHUD)
+
+-- ── Scale / resize ──────────────────────────────────────
+SoilHUD.MIN_SCALE          = 0.60
+SoilHUD.MAX_SCALE          = 1.80
+SoilHUD.RESIZE_HANDLE_SIZE = 0.008
+
+-- ── Base panel dimensions at scale 1.0 ─────────────────
+SoilHUD.BASE_W = 0.190
+SoilHUD.BASE_H = 0.228   -- Default fallback height
+
+-- ── Layout constants at scale 1.0 ──────────────────────
+SoilHUD.TITLE_H   = 0.024   -- title accent bar height
+SoilHUD.ROW_H     = 0.022   -- nutrient row height
+SoilHUD.LINE_H    = 0.018   -- text-only row height
+SoilHUD.PAD       = 0.006   -- inner padding
+SoilHUD.BAR_H     = 0.010   -- nutrient bar fill height
+SoilHUD.BAR_W     = 0.095   -- nutrient bar width
+
+-- ── Colors ──────────────────────────────────────────────
+SoilHUD.C_BG         = {0.05, 0.05, 0.05, 0.82}   -- dark, matches native Field Info
+SoilHUD.C_TITLE_BG   = {0.10, 0.10, 0.10, 0.90}   -- subtle dark header, no colored accent
+SoilHUD.C_BORDER     = {0.20, 0.20, 0.20, 0.40}   -- neutral dark border
+SoilHUD.C_DIVIDER    = {0.25, 0.25, 0.25, 0.45}   -- neutral divider
+SoilHUD.C_SHADOW     = {0.00, 0.00, 0.00, 0.30}
+SoilHUD.C_BAR_BG     = {0.18, 0.18, 0.18, 0.90}   -- neutral bar track
+SoilHUD.C_GOOD       = {0.25, 0.85, 0.25, 1.00}   -- green  - data color, keep
+SoilHUD.C_FAIR       = {0.90, 0.82, 0.18, 1.00}   -- yellow - data color, keep
+SoilHUD.C_POOR       = {0.88, 0.25, 0.25, 1.00}   -- red    - data color, keep
+-- Okabe-Ito colorblind-safe palette (orange / yellow / blue)
+SoilHUD.CB_GOOD      = {0.00, 0.45, 0.70, 1.00}   -- blue
+SoilHUD.CB_FAIR      = {0.94, 0.86, 0.00, 1.00}   -- yellow
+SoilHUD.CB_POOR      = {0.90, 0.37, 0.00, 1.00}   -- vermillion/orange
+SoilHUD.C_LABEL      = {0.72, 0.72, 0.72, 1.00}   -- neutral gray, no green tint
+SoilHUD.C_VALUE      = {1.00, 1.00, 1.00, 1.00}
+SoilHUD.C_DIM        = {0.52, 0.52, 0.52, 0.85}   -- neutral dim
+SoilHUD.C_HINT       = {0.45, 0.45, 0.58, 0.75}
+SoilHUD.C_EDIT_HDL   = {0.20, 0.60, 1.00, 0.85}
+
+-- ── Field detection throttle ────────────────────────────
+SoilHUD.FIELD_DETECT_INTERVAL = 0.5   -- seconds between position queries
+
+function SoilHUD.new(soilSystem, settings)
+    local self = setmetatable({}, SoilHUD_mt)
+
+    self.soilSystem  = soilSystem
+    self.settings    = settings
+    self.initialized = false
+    self.visible     = true
+
+    -- Position (from preset, overridden by drag)
+    local defaultPos = SoilConstants.HUD.POSITIONS[1]
+    self.panelX          = defaultPos.x
+    self.panelY          = defaultPos.y
+    self.lastHudPosition = nil
+
+    -- Scale & edit state
+    self.scale            = 1.0
+    self.editMode         = false
+    self.dragging         = false
+    self.resizing         = false
+    self.dragOffsetX      = 0
+    self.dragOffsetY      = 0
+    self.resizeStartX     = 0
+    self.resizeStartY     = 0
+    self.resizeStartScale = 1.0
+    self.hoverCorner      = nil
+    self.animTimer        = 0
+
+    -- Sub-panel free positioning (independent mode)
+    self.freePos        = { varRate = {}, smartSensor = {} }
+    self.draggingSubKey = nil   -- key into freePos while dragging a sub-panel
+    self.subDragOffX    = 0
+    self.subDragOffY    = 0
+
+    -- Loaded-from-disk collapsed states applied on first panel draw
+    self.savedCollapsed = { varRate = false, smartSensor = false }
+
+    -- Camera freeze (NPCFavor pattern)
+    self.savedCamRotX = nil
+    self.savedCamRotY = nil
+    self.savedCamRotZ = nil
+    -- Vehicle camera freeze (spec_cameraSystem path)
+    self.savedVehicleCamRotX = nil
+    self.savedVehicleCamRotY = nil
+
+    -- Field detection cache (throttled)
+    self.cachedFieldId    = nil
+    self.cachedFieldInfo  = nil
+    self.fieldDetectTimer = 0
+
+    -- Pre-formatted display strings (updated in refreshFieldData at 2 Hz, not in draw at 60 FPS)
+    self._fmt_fieldText = nil
+    self._fmt_cropText  = nil
+    self._fmt_pHStr     = nil
+    self._fmt_omStr     = nil
+    self._fmt_N         = nil
+    self._fmt_P         = nil
+    self._fmt_K         = nil
+
+    -- Cached sprayer state (updated in update(), consumed in draw())
+    self._cachedSprayer    = nil
+    self._cachedFillType   = nil
+    self._cachedProfile    = nil
+    self._cachedRateMult   = 1.0
+
+    -- Height dirty flag: set by refreshFieldData, cleared after calculateHeight()
+    self._heightDirty = true
+
+    -- Mini-report display-mode stabilizer: prevents rapid cell↔field-avg flipping (#531)
+    self._miniLastIsCell      = nil
+    self._miniModePendingAt   = nil
+    self._miniStableSamples   = nil
+    self._miniStableCellLabel = nil
+
+    -- Single overlay handle
+    self.fillOverlay = nil
+
+    -- Native FS25 InfoDisplay box (appears alongside base game FIELD INFO panel)
+    self.fieldInfoBox = nil
+
+    return self
+end
+
+-- ── Initialize ───────────────────────────────────────────
+function SoilHUD:initialize()
+    if self.initialized then return true end
+    self:updatePosition()
+    self:loadLayout()   -- override preset with saved position/scale if available
+
+    if createImageOverlay ~= nil then
+        self.fillOverlay = createImageOverlay("dataS/menu/base/graph_pixel.dds")
+    else
+        SoilLogger.warning("SoilHUD: createImageOverlay not available")
+    end
+
+    -- NOTE: we used to spawn a standalone InfoDisplayKeyValueBox here
+    -- (g_currentMission.hud.infoDisplay:createBox(...)) as a sibling panel next to the
+    -- base game's FIELD INFO box. That never matched the feature description ("Show soil
+    -- nutrients in the native Field Info panel") and produced a duplicate floating panel.
+    -- Soil data is now injected directly into the base game's own box - see
+    -- HookManager:installNativeFieldInfoHook(), which appends to
+    -- PlayerHUDUpdater.fieldAddFarmland. self.fieldInfoBox is kept nil/unused so the old
+    -- delete()/destroyBox() guards remain harmless no-ops.
+    self.fieldInfoBox = nil
+
+    self.initialized = true
+    SoilLogger.info("SoilHUD initialized at (%.3f, %.3f) scale=%.2f", self.panelX, self.panelY, self.scale)
+    return true
+end
+
+-- ── Delete ───────────────────────────────────────────────
+function SoilHUD:delete()
+    if self.editMode then self:exitEditMode() end
+    if self.fillOverlay then
+        delete(self.fillOverlay)
+        self.fillOverlay = nil
+    end
+    -- Remove the native FieldInfoBox from the HUD before shutdown
+    if self.fieldInfoBox then
+        if g_currentMission and g_currentMission.hud and g_currentMission.hud.infoDisplay then
+            pcall(function()
+                g_currentMission.hud.infoDisplay:destroyBox(self.fieldInfoBox)
+            end)
+        end
+        self.fieldInfoBox = nil
+    end
+    self.initialized = false
+end
+
+-- ── Position preset ──────────────────────────────────────
+function SoilHUD:updatePosition()
+    -- hudPosition 6 = Custom: use whatever loadLayout() restored, don't overwrite
+    if (self.settings.hudPosition or 1) == 6 then return end
+    local pos = SoilConstants.HUD.POSITIONS[self.settings.hudPosition or 1]
+    if pos then
+        self.panelX = pos.x
+        self.panelY = pos.y
+    end
+end
+
+-- ── Edit mode ────────────────────────────────────────────
+function SoilHUD:enterEditMode()
+    self.editMode = true
+    self.dragging = false
+    self.movedInEditMode = false
+    if g_inputBinding and g_inputBinding.setShowMouseCursor then
+        g_inputBinding:setShowMouseCursor(true, true)
+    end
+    if getCamera and getRotation then
+        local ok, cam = pcall(getCamera)
+        if ok and cam and cam ~= 0 then
+            local ok2, rx, ry, rz = pcall(getRotation, cam)
+            if ok2 then
+                self.savedCamRotX, self.savedCamRotY, self.savedCamRotZ = rx, ry, rz
+            end
+        end
+    end
+    -- Also freeze vehicle camera via spec_cameraSystem (handles in-vehicle camera orbit)
+    self.savedVehicleCamRotX = nil
+    self.savedVehicleCamRotY = nil
+    local cv = g_currentMission and g_currentMission.controlledVehicle
+    if cv and cv.spec_cameraSystem then
+        local ac = cv.spec_cameraSystem.activeCamera
+        if ac then
+            self.savedVehicleCamRotX = ac.rotX
+            self.savedVehicleCamRotY = ac.rotY
+        end
+    end
+    SoilLogger.debug("[SoilHUD] Edit mode ON")
+end
+
+function SoilHUD:exitEditMode()
+    self.editMode       = false
+    self.dragging       = false
+    self.resizing       = false
+    self.hoverCorner    = nil
+    self.draggingSubKey = nil
+    self.savedCamRotX, self.savedCamRotY, self.savedCamRotZ = nil, nil, nil
+    self.savedVehicleCamRotX = nil
+    self.savedVehicleCamRotY = nil
+    if g_inputBinding and g_inputBinding.setShowMouseCursor then
+        g_inputBinding:setShowMouseCursor(false)
+    end
+    self:saveLayout()
+    -- If the player actually moved/resized, switch setting to Custom (6)
+    if self.movedInEditMode then
+        self.movedInEditMode = false
+        self.settings.hudPosition = 6
+        self.settings:save()
+        if g_SoilFertilityManager and g_SoilFertilityManager.settingsUI then
+            g_SoilFertilityManager.settingsUI:refreshUI()
+        end
+    end
+    SoilLogger.debug("[SoilHUD] Edit mode OFF - pos=(%.3f,%.3f) scale=%.2f",
+        self.panelX, self.panelY, self.scale)
+end
+
+-- ── HUD layout persistence ────────────────────────────────
+function SoilHUD:getLayoutPath()
+    local base = SettingsManager and SettingsManager.getModProfileDir and SettingsManager.getModProfileDir()
+    if base then
+        return base .. "/HUD/hud.xml"
+    end
+    -- Fallback for self-hosted / singleplayer environments without a profile path.
+    if g_currentMission and g_currentMission.missionInfo and g_currentMission.missionInfo.savegameDirectory then
+        return g_currentMission.missionInfo.savegameDirectory .. "/FS25_SoilFertilizer_hud.xml"
+    end
+end
+
+function SoilHUD:saveLayout()
+    local path = self:getLayoutPath()
+    if not path then return end
+    local xml = XMLFile.create("sf_hud", path, "hudLayout")
+    if xml then
+        xml:setFloat("hudLayout.panelX",  self.panelX)
+        xml:setFloat("hudLayout.panelY",  self.panelY)
+        xml:setFloat("hudLayout.scale",   self.scale)
+        xml:setBool("hudLayout.visible",  self.visible)
+
+        -- Sub-panel free positions
+        do
+            local fp = self.freePos["varRate"]
+            if fp and fp.x ~= nil then
+                xml:setFloat("hudLayout.freePosX_varRate", fp.x)
+                xml:setFloat("hudLayout.freePosY_varRate", fp.y)
+            end
+        end
+        do
+            local fp = self.freePos["smartSensor"]
+            if fp and fp.x ~= nil then
+                xml:setFloat("hudLayout.freePosX_smartSensor", fp.x)
+                xml:setFloat("hudLayout.freePosY_smartSensor", fp.y)
+            end
+        end
+
+        -- Sub-panel collapsed states
+        local sfm = g_SoilFertilityManager
+        if sfm and sfm.variableRatePanel then
+            xml:setBool("hudLayout.collapsed_varRate", sfm.variableRatePanel.collapsed)
+        end
+        if sfm and sfm.smartSensorPanel then
+            xml:setBool("hudLayout.collapsed_smartSensor", sfm.smartSensorPanel.collapsed)
+        end
+
+        xml:save()
+        xml:delete()
+    end
+end
+
+function SoilHUD:loadLayout()
+    local path = self:getLayoutPath()
+    if not path or not fileExists(path) then return end
+    local xml = XMLFile.load("sf_hud", path)
+    if xml then
+        self.panelX  = xml:getFloat("hudLayout.panelX",  self.panelX)
+        self.panelY  = xml:getFloat("hudLayout.panelY",  self.panelY)
+        self.scale   = xml:getFloat("hudLayout.scale",   self.scale)
+        self.visible = xml:getBool("hudLayout.visible",  self.visible)
+
+        -- Sub-panel free positions
+        do
+            local x = xml:getFloat("hudLayout.freePosX_varRate", nil)
+            local y = xml:getFloat("hudLayout.freePosY_varRate", nil)
+            if x ~= nil and y ~= nil then self.freePos["varRate"] = { x = x, y = y } end
+        end
+        do
+            local x = xml:getFloat("hudLayout.freePosX_smartSensor", nil)
+            local y = xml:getFloat("hudLayout.freePosY_smartSensor", nil)
+            if x ~= nil and y ~= nil then self.freePos["smartSensor"] = { x = x, y = y } end
+        end
+
+        -- Sub-panel collapsed states (applied on first draw since panels may not exist yet)
+        self.savedCollapsed = {
+            varRate     = xml:getBool("hudLayout.collapsed_varRate",     false),
+            smartSensor = xml:getBool("hudLayout.collapsed_smartSensor", false),
+        }
+
+        xml:delete()
+        SoilLogger.info("[SoilHUD] Layout loaded: pos=(%.3f,%.3f) scale=%.2f", self.panelX, self.panelY, self.scale)
+    end
+end
+
+-- ── Geometry helpers ─────────────────────────────────────
+function SoilHUD:calculateHeight()
+    local h = SoilHUD.TITLE_H + SoilHUD.PAD
+
+    local info = self.cachedFieldInfo
+    local ys = SoilConstants and SoilConstants.YIELD_SENSITIVITY
+    
+    if info and info.simDisabled then
+        -- Compact "field asleep" layout (#692): field/crop row + one message line, no metrics.
+        h = h + SoilHUD.LINE_H        -- field / crop row
+        h = h + SoilHUD.PAD * 1.6     -- divider gap before the message
+        h = h + SoilHUD.LINE_H        -- asleep message line
+        h = h + SoilHUD.PAD * 1.6     -- divider gap after the message
+    elseif info then
+        h = h + SoilHUD.LINE_H
+        h = h + SoilHUD.PAD * 1.6
+
+        h = h + SoilHUD.ROW_H * 3
+        h = h + SoilHUD.PAD * 1.3
+
+        h = h + SoilHUD.ROW_H   -- pH bar row
+        h = h + SoilHUD.LINE_H  -- OM text row
+        h = h + SoilHUD.LINE_H  -- gap between OM row and divider (matches drawPanel extra subtract)
+        h = h + SoilHUD.PAD * 1.3
+        
+        local mgr = g_SoilFertilityManager
+        if mgr and mgr.settings then
+            if mgr.settings.weedPressure    and ((info.weedPressure    or 0) > 0 or info.herbicideActive)  then h = h + SoilHUD.LINE_H end
+            if mgr.settings.pestPressure    and ((info.pestPressure    or 0) > 0 or info.insecticideActive) then h = h + SoilHUD.LINE_H end
+            if mgr.settings.diseasePressure and ((info.diseasePressure or 0) > 0 or info.fungicideActive)   then h = h + SoilHUD.LINE_H end
+            if self._cachedSprayer then
+                -- Coverage can be two rows: daily coverage + per-pass (PASS). Reserve one
+                -- LINE_H per row that will actually draw, or the second row overlaps the row below.
+                local covLines = 0
+                if (info.coverageFraction or 0) > 0 then covLines = covLines + 1 end
+                if (info.sessionCoverageFraction or 0) > 0 then covLines = covLines + 1 end
+                h = h + SoilHUD.LINE_H * covLines
+            end
+            if mgr.settings.compactionEnabled and (info.compaction or 0) > 0 then h = h + SoilHUD.LINE_H end
+        end
+        if (info.amendBurnPenalty or 0) > 0 then h = h + SoilHUD.LINE_H end
+        -- Burn-risk row (#684) is mutually exclusive with the burn row above.
+        if (info.amendBurnPenalty or 0) <= 0 and info.amendBurnRisk == true then h = h + SoilHUD.LINE_H end
+        if info.yieldEfficiency then h = h + SoilHUD.LINE_H end
+        
+        h = h + SoilHUD.PAD * 1.3
+    else
+        h = h + SoilHUD.LINE_H
+        h = h + SoilHUD.LINE_H * 4
+    end
+
+    h = h + SoilHUD.LINE_H
+    h = h + SoilHUD.PAD
+
+    self.currentHeight = h
+end
+
+function SoilHUD:getHUDRect()
+    local s = self.scale
+    local h = self.currentHeight or SoilHUD.BASE_H
+    return self.panelX, self.panelY, SoilHUD.BASE_W * s, h * s
+end
+
+function SoilHUD:isPointerOverHUD(posX, posY)
+    local px, py, pw, ph = self:getHUDRect()
+    return posX >= px and posX <= px + pw
+       and posY >= py and posY <= py + ph
+end
+
+function SoilHUD:getResizeHandleRects()
+    local px, py, pw, ph = self:getHUDRect()
+    local hs = SoilHUD.RESIZE_HANDLE_SIZE
+    return {
+        bl = {x = px,        y = py,        w = hs, h = hs},
+        br = {x = px+pw-hs,  y = py,        w = hs, h = hs},
+        tl = {x = px,        y = py+ph-hs,  w = hs, h = hs},
+        tr = {x = px+pw-hs,  y = py+ph-hs,  w = hs, h = hs},
+    }
+end
+
+function SoilHUD:hitTestCorner(posX, posY)
+    for key, r in pairs(self:getResizeHandleRects()) do
+        if posX >= r.x and posX <= r.x + r.w
+        and posY >= r.y and posY <= r.y + r.h then
+            return key
+        end
+    end
+    return nil
+end
+
+function SoilHUD:clampPosition()
+    local s = self.scale
+    local h = self.currentHeight or SoilHUD.BASE_H
+    local pw, ph = SoilHUD.BASE_W * s, h * s
+    self.panelX = math.max(0.01, math.min(1.0 - pw - 0.01, self.panelX))
+    self.panelY = math.max(0.01, math.min(0.98 - ph, self.panelY))
+end
+
+-- ── Sub-panel helpers ────────────────────────────────────
+
+-- Returns (x, y) for sub-panel key. Initialises to (defX, defY) on first call.
+function SoilHUD:getFreePos(key, defX, defY)
+    local fp = self.freePos[key]
+    if not fp then self.freePos[key] = {} ; fp = self.freePos[key] end
+    if fp.x == nil then
+        fp.x = defX
+        fp.y = defY
+    end
+    return fp.x, fp.y
+end
+
+-- Simple AABB hit test for a {x,y,w,h} rect.
+function SoilHUD:hitRect(px, py, rect)
+    if not rect then return false end
+    return px >= rect.x and px <= rect.x + rect.w
+       and py >= rect.y and py <= rect.y + rect.h
+end
+
+-- ── Mouse event ──────────────────────────────────────────
+-- Returns true when the event is consumed so the caller can propagate eventUsed correctly.
+function SoilHUD:onMouseEvent(posX, posY, isDown, isUp, button, eventUsed)
+    if not self.initialized then return false end
+
+    -- RMB: cancel/exit edit mode only. Never enters edit mode (that's Shift+H via SF_HUD_DRAG).
+    -- This ensures RMB is never consumed during normal play, so CoursePlay and AutoDrive
+    -- receive their RMB events uninterrupted.
+    if isDown and button == Input.MOUSE_BUTTON_RIGHT then
+        if self.editMode then
+            self:exitEditMode()
+            local sfm = g_SoilFertilityManager
+            if sfm and sfm.sprayerInfoPanel then sfm.sprayerInfoPanel:exitEditMode() end
+            if sfm and sfm.harvesterPanel   then sfm.harvesterPanel:exitEditMode()   end
+            return true
+        end
+        return false
+    end
+
+    if not self.settings.enabled then return false end
+    if not self.settings.showHUD then return false end
+    if not self.visible then return false end
+    if not self.editMode then return false end
+
+    -- LMB down: start drag or resize
+    if isDown and button == Input.MOUSE_BUTTON_LEFT then
+        -- 1. Check Main Panel
+        local corner = self:hitTestCorner(posX, posY)
+        if corner then
+            self.resizing = true ; self.dragging = false
+            self.resizeStartX = posX ; self.resizeStartY = posY
+            self.resizeStartScale = self.scale
+            self.movedInEditMode = true
+            return true
+        end
+        if self:isPointerOverHUD(posX, posY) then
+            self.dragging = true ; self.resizing = false
+            self.dragOffsetX = posX - self.panelX
+            self.dragOffsetY = posY - self.panelY
+            self.movedInEditMode = true
+            return true
+        end
+
+        -- 2. Check sub-panel collapse buttons (must be before drag so click doesn't start drag)
+        local sfm = g_SoilFertilityManager
+        if sfm then
+            local subPanels = {
+                { panel = sfm.variableRatePanel, key = "varRate" },
+                { panel = sfm.smartSensorPanel,  key = "smartSensor" },
+            }
+            for _, sp in ipairs(subPanels) do
+                local p = sp.panel
+                if p and self:hitRect(posX, posY, p.collapseButtonRect) then
+                    p.collapsed = not p.collapsed
+                    self:saveLayout()
+                    return true
+                end
+            end
+            -- 4. Sub-panel drag (independent mode only)
+            if self.settings and self.settings.independentPanels then
+                for _, sp in ipairs(subPanels) do
+                    local p = sp.panel
+                    if p and self:hitRect(posX, posY, p.lastDrawRect) then
+                        self.draggingSubKey = sp.key
+                        local fp = self.freePos[sp.key] or {}
+                        self.subDragOffX = posX - (fp.x or posX)
+                        self.subDragOffY = posY - (fp.y or posY)
+                        self.movedInEditMode = true
+                        return true
+                    end
+                end
+            end
+        end
+        return false
+    end
+
+    -- LMB up: release drag/resize
+    if isUp and button == Input.MOUSE_BUTTON_LEFT then
+        if self.draggingSubKey then
+            self.draggingSubKey = nil
+            self:saveLayout()
+            return true
+        end
+        if self.dragging or self.resizing then
+            self.dragging = false ; self.resizing = false
+            self:clampPosition()
+            return true
+        end
+        return false
+    end
+
+    -- Mouse move
+    if self.draggingSubKey then
+        local fp = self.freePos[self.draggingSubKey]
+        if not fp then self.freePos[self.draggingSubKey] = {} ; fp = self.freePos[self.draggingSubKey] end
+        fp.x = posX - self.subDragOffX
+        fp.y = posY - self.subDragOffY
+        return true
+    end
+
+    if self.dragging then
+        local pw = SoilHUD.BASE_W * self.scale
+        self.panelX = math.max(0.0, math.min(1.0 - pw, posX - self.dragOffsetX))
+        self.panelY = math.max(0.05, math.min(0.95, posY - self.dragOffsetY))
+        return true
+    end
+
+    if self.resizing then
+        local px, py, pw, ph = self:getHUDRect()
+        local cx, cy = px + pw * 0.5, py + ph * 0.5
+        local startDist = math.sqrt((self.resizeStartX-cx)^2 + (self.resizeStartY-cy)^2)
+        local currDist  = math.sqrt((posX-cx)^2 + (posY-cy)^2)
+        local delta = (currDist - startDist) * 2.5
+        self.scale = math.max(SoilHUD.MIN_SCALE,
+            math.min(SoilHUD.MAX_SCALE, self.resizeStartScale + delta))
+        self:clampPosition()
+        return true
+    end
+
+    self.hoverCorner = self:hitTestCorner(posX, posY)
+    return false
+end
+
+-- ── Update ───────────────────────────────────────────────
+function SoilHUD:update(dt)
+    self.animTimer = self.animTimer + dt
+
+    -- Field detection runs BEFORE calculateHeight so the panel is always
+    -- sized with the freshest data (avoids rows appearing outside the box).
+    self.fieldDetectTimer = self.fieldDetectTimer + dt * 0.001
+    if self.fieldDetectTimer >= SoilHUD.FIELD_DETECT_INTERVAL then
+        self.fieldDetectTimer = 0
+        self:refreshFieldData()
+    end
+
+    if self._heightDirty then
+        self:calculateHeight()
+        self._heightDirty = false
+    end
+
+    local currentPosition = self.settings.hudPosition or 1
+    if not self.editMode and not self.dragging and self.lastHudPosition ~= currentPosition then
+        self:updatePosition()
+        self.lastHudPosition = currentPosition
+    end
+
+
+    if self.editMode then
+        -- Re-apply cursor lock every frame - the game resets cursor state each tick
+        if g_inputBinding and g_inputBinding.setShowMouseCursor then
+            g_inputBinding:setShowMouseCursor(true, true)
+        end
+        if self.savedCamRotX ~= nil and getCamera and setRotation then
+            local ok, cam = pcall(getCamera)
+            if ok and cam and cam ~= 0 then
+                pcall(setRotation, cam, self.savedCamRotX, self.savedCamRotY, self.savedCamRotZ)
+            end
+        end
+        -- Vehicle camera freeze: restore rotX/rotY and push to the scene node each frame.
+        -- Setting ac.rotX/Y alone isn't enough - VehicleCamera calls setRotation(rotateNode)
+        -- BEFORE our update runs (APPEND hook), so we must re-apply to the actual scene node.
+        if self.savedVehicleCamRotX ~= nil then
+            local cv = g_currentMission and g_currentMission.controlledVehicle
+            if cv and cv.spec_cameraSystem then
+                local ac = cv.spec_cameraSystem.activeCamera
+                if ac then
+                    ac.rotX = self.savedVehicleCamRotX
+                    ac.rotY = self.savedVehicleCamRotY
+                    local node = ac.rotateNode or ac.cameraNode
+                    if node and setRotation then
+                        pcall(setRotation, node, self.savedVehicleCamRotX, self.savedVehicleCamRotY, 0)
+                    end
+                end
+            end
+        end
+        if g_gui and (g_gui:getIsGuiVisible() or g_gui:getIsDialogVisible()) then
+            self:exitEditMode()
+            local sfm = g_SoilFertilityManager
+            if sfm and sfm.sprayerInfoPanel then sfm.sprayerInfoPanel:exitEditMode() end
+            if sfm and sfm.harvesterPanel   then sfm.harvesterPanel:exitEditMode()   end
+        end
+        if not self.dragging and not self.resizing then
+            if g_inputBinding and g_inputBinding.mousePosXLast then
+                self.hoverCorner = self:hitTestCorner(
+                    g_inputBinding.mousePosXLast, g_inputBinding.mousePosYLast)
+            end
+        end
+    else
+        self.hoverCorner = nil
+    end
+
+    -- Cache sprayer state once per frame here so draw() never traverses vehicle tables
+    local sprayer = self:getCurrentSprayer()
+    self._cachedSprayer  = sprayer
+    self._cachedFillType = self:getSprayerFillType(sprayer)
+    self._cachedProfile  = self._cachedFillType and SoilConstants.FERTILIZER_PROFILES[self._cachedFillType.name]
+    local rm             = g_SoilFertilityManager and g_SoilFertilityManager.sprayerRateManager
+    self._cachedRateMult = (rm and sprayer) and rm:getMultiplier(sprayer.id) or 1.0
+
+    -- updateFieldInfoBox() no longer runs here - soil data is injected directly into the
+    -- base game's native FIELD INFO box via HookManager:installNativeFieldInfoHook()
+    -- instead of a separate panel. The function is kept below (now building line data via
+    -- buildFieldInfoLines) in case it's needed for debugging or a future standalone mode.
+
+    -- Pre-format draw() strings that depend on both field info and sprayer state.
+    -- Doing this in update() (5 Hz for field data, every frame for sprayer state)
+    -- avoids string.format calls inside draw() which runs at 60 FPS.
+    local info = self.cachedFieldInfo
+    if info then
+        -- Coverage text: show both session (per-pass, resets on save/reload) and daily (persists)
+        local sessCov = info.sessionCoverageFraction or 0
+        local dayCov  = info.coverageFraction or 0
+        local showSession = sprayer and sessCov > 0
+        local showDay     = dayCov > 0
+        if showSession or showDay then
+            local parts = {}
+            if showDay then
+                local minCov = SoilConstants.COVERAGE and SoilConstants.COVERAGE.MIN_FULL_CREDIT or 0.70
+                local dayPct = math.floor(dayCov * 100 + 0.5)
+                local minPct = math.floor(minCov * 100 + 0.5)
+                table.insert(parts, string.format(g_i18n:getText("sf_hud_coverage"), dayPct, minPct))
+            end
+            if showSession then
+                local sessPct = math.floor(sessCov * 100 + 0.5)
+                local lastProd = info.sessionLastProduct
+                if lastProd then
+                    local ft = g_fillTypeManager and g_fillTypeManager:getFillTypeByName(lastProd)
+                    local productLabel = (ft and ft.title) or lastProd
+                    table.insert(parts, string.format(g_i18n:getText("sf_hud_pass_coverage"), sessPct, productLabel))
+                else
+                    table.insert(parts, string.format(g_i18n:getText("sf_hud_pass_noproduct"), sessPct))
+                end
+            end
+            self._fmt_covLines = parts
+        else
+            self._fmt_covLines = nil
+        end
+        -- Compaction text
+        local comp = info.compaction or 0
+        if comp > 0 then
+            self._fmt_compText = string.format(g_i18n:getText("sf_hud_compaction"), math.floor(comp + 0.5))
+        else
+            self._fmt_compText = nil
+        end
+        -- Amendment burn text (lime/OM applied to a growing crop → big yield burn, #437).
+        -- Surfaces the reason for a low yield once the burnDaysLeft warning has lapsed.
+        local burn = info.amendBurnPenalty or 0
+        if burn > 0 then
+            self._fmt_burnText = string.format(g_i18n:getText("sf_hud_amend_burn"), math.floor(burn * 100 + 0.5))
+        else
+            self._fmt_burnText = nil
+        end
+        -- Pre-emptive amendment-burn-risk warning (#684): the crop is established enough that
+        -- liming or manuring it NOW would scorch it. Only shown before any burn has hit (the
+        -- burn row above already explains it after the fact).
+        if info.amendBurnRisk == true and burn <= 0 then
+            self._fmt_burnRiskText = g_i18n:getText("sf_hud_burn_risk")
+        else
+            self._fmt_burnRiskText = nil
+        end
+        -- Yield efficiency text
+        local yieldEff = info.yieldEfficiency
+        if yieldEff then
+            self._fmt_yieldText = string.format(g_i18n:getText("sf_hud_yield_eff"), yieldEff)
+        else
+            self._fmt_yieldText = nil
+        end
+    else
+        self._fmt_covLines  = nil
+        self._fmt_compText  = nil
+        self._fmt_burnText  = nil
+        self._fmt_burnRiskText = nil
+        self._fmt_yieldText = nil
+    end
+end
+
+-- ── Field info line builder ───────────────────────────────
+-- Pure data builder: turns a soilSystem:getFieldInfo() result into an ordered list of
+-- {label, value} rows. Used by both updateFieldInfoBox() (legacy standalone panel, kept
+-- for compatibility) and HookManager:installNativeFieldInfoHook() (injects the same rows
+-- into the base game's own FIELD INFO box). Keeping this box-agnostic means both call
+-- sites stay in sync automatically - no more drifting copies of the grade/yield/needs math.
+---@param info table Result of soilSystem:getFieldInfo(fieldId)
+---@return table lines Ordered array of { label = string, value = string }
+function SoilHUD:buildFieldInfoLines(info)
+    local lines = {}
+    if not info then return lines end
+
+    local rc  = SoilConstants.REPORT_COLORS or {}
+    local phGoodLow  = rc.PH_GOOD_LOW  or 6.0
+    local phGoodHigh = rc.PH_GOOD_HIGH or 7.0
+    local phFairLow  = rc.PH_FAIR_LOW  or 5.5
+    local phFairHigh = rc.PH_FAIR_HIGH or 7.5
+    local omGood     = rc.OM_GOOD      or 4.0
+    local omFair     = rc.OM_FAIR      or 2.5
+
+    local weedMed    = (SoilConstants.WEED_PRESSURE    and SoilConstants.WEED_PRESSURE.MEDIUM)    or 50
+    local pestMed    = (SoilConstants.PEST_PRESSURE    and SoilConstants.PEST_PRESSURE.MEDIUM)    or 50
+    local diseaseMed = (SoilConstants.DISEASE_PRESSURE and SoilConstants.DISEASE_PRESSURE.MEDIUM) or 50
+
+    -- ── Overall soil grade (worst-case of all indicators) ──
+    local grade = "Good"
+    for _, key in ipairs({"nitrogen", "phosphorus", "potassium"}) do
+        local st = info[key] and info[key].status
+        if     st == "Poor"                  then grade = "Poor"
+        elseif st == "Fair" and grade ~= "Poor" then grade = "Fair" end
+    end
+    if info.pH then
+        if   info.pH < phFairLow or info.pH > phFairHigh then grade = "Poor"
+        elseif (info.pH < phGoodLow or info.pH > phGoodHigh) and grade ~= "Poor" then grade = "Fair" end
+    end
+    if info.organicMatter then
+        if   info.organicMatter < omFair and grade ~= "Poor" then grade = "Poor"
+        elseif info.organicMatter < omGood  and grade ~= "Poor" then grade = "Fair" end
+    end
+    local weedPct    = math.floor((info.weedPressure    or 0) + 0.5)
+    local pestPct    = math.floor((info.pestPressure    or 0) + 0.5)
+    local diseasePct = math.floor((info.diseasePressure or 0) + 0.5)
+    local compPct    = math.floor((info.compaction      or 0) + 0.5)
+    -- Discovery gate: a named infection is UNKNOWN until scouted. While hidden we show a
+    -- "? (scout to identify)" row and let neither the pressure %, the name, the soil grade,
+    -- nor the Needs list leak its severity. Mirrors getScoutReport's own gate exactly.
+    local diseaseHidden = (info.activeDisease ~= nil) and (info.diseaseDiscovered ~= true)
+    if weedPct    >= weedMed    and grade ~= "Poor" then grade = "Fair" end
+    if pestPct    >= pestMed                        then grade = "Poor" end
+    if diseasePct >= diseaseMed and not diseaseHidden then grade = "Poor" end
+
+    -- ── Yield ────────────────────────────────────────────────
+    -- Single source of truth: info.yieldEfficiency is the SAME field-average
+    -- number shown on the Soil Monitor panel and actually applied at harvest
+    -- via computeYieldModifier (see SoilFertilitySystem.lua). This row used to
+    -- run its own separate N/P/K-only deficit calc here (excluding OM/weed/
+    -- pest/disease/amendment-burn) and display it as a "~-X%" penalty -- a
+    -- different number, in a different format, from a different formula than
+    -- the Soil Monitor's "Yield: X%" efficiency figure. That's why the two
+    -- boxes could show e.g. 84% and -27% for the same field. Formatting
+    -- yieldEfficiency directly here guarantees the FIELD INFO box and the
+    -- Soil Monitor panel can never disagree again.
+    local yieldStr = g_i18n:getText("sf_hud_optimal") or "Optimal"
+    if info.yieldEfficiency ~= nil then
+        local pct = math.floor(info.yieldEfficiency + 0.5)
+        yieldStr = string.format("%d%%", pct)
+        if pct < 100 and grade == "Good" then grade = "Fair" end
+    end
+
+    -- ── Crop rotation label ─────────────────────────────────
+    local rotStr
+    if info.rotationStatus then
+        if     info.rotationStatus == "Bonus"   then rotStr = g_i18n:getText("sf_report_rotation_bonus")   or "Bonus"
+        elseif info.rotationStatus == "Fatigue" then
+            rotStr = g_i18n:getText("sf_report_rotation_fatigue") or "Fatigue"
+            if grade == "Good" then grade = "Fair" end
+        else                                         rotStr = g_i18n:getText("sf_report_rotation_ok")      or "OK"
+        end
+    end
+
+    -- ── Active named disease (display name) ─────────────────
+    -- info.activeDisease is a DISEASE_DEFS id (e.g. "late_blight"); sf_dis_<id> keys give
+    -- the human-readable name (already used by the disease report/recommend flow). Falls
+    -- back to a title-cased version of the id itself if a key is ever missing.
+    local activeDiseaseStr = nil
+    if info.activeDisease then
+        local key = "sf_dis_" .. info.activeDisease
+        activeDiseaseStr = g_i18n:hasText(key) and g_i18n:getText(key) or nil
+        if not activeDiseaseStr then
+            activeDiseaseStr = string.gsub(info.activeDisease, "_", " ")
+            activeDiseaseStr = string.gsub(activeDiseaseStr, "(%a)(%w*)", function(first, rest)
+                return string.upper(first) .. rest
+            end)
+        end
+    end
+
+    -- ── Amendment burn risk (#684) ───────────────────────────
+    -- Pre-emptive warning that liming/manuring THIS crop RIGHT NOW would scorch it.
+    -- Same condition the standalone Soil Monitor panel uses (amendBurnRisk and no burn
+    -- already in progress) so the two never disagree about when to show it.
+    local showBurnRisk = info.amendBurnRisk == true and (info.amendBurnPenalty or 0) <= 0
+
+    -- ── Sim asleep status (FieldSentry, #651) ────────────────
+    -- A slept field's soil values are frozen by design (e.g. far from any active player) --
+    -- without this, a field that never seems to change looks like a bug, not a feature.
+    -- Only shown when actually asleep; active fields don't need a row saying so.
+    local simStatusStr = nil
+    if info.simDisabled then
+        simStatusStr = (info.simDisabledReasonKey and g_i18n:getText(info.simDisabledReasonKey))
+            or info.simDisabledReason
+            or "asleep"
+    end
+
+    -- ── Needs summary (actionable issues list) ─────────────
+    local needs = {}
+    if     info.nitrogen.status   == "Poor" then table.insert(needs, "N!")
+    elseif info.nitrogen.status   == "Fair" then table.insert(needs, "N")  end
+    if     info.phosphorus.status == "Poor" then table.insert(needs, "P!")
+    elseif info.phosphorus.status == "Fair" then table.insert(needs, "P")  end
+    if     info.potassium.status  == "Poor" then table.insert(needs, "K!")
+    elseif info.potassium.status  == "Fair" then table.insert(needs, "K")  end
+    if info.pH and (info.pH < phGoodLow or info.pH > phGoodHigh) then table.insert(needs, "pH") end
+    if weedPct    >= weedMed    then table.insert(needs, g_i18n:getText("sf_hud_weeds")   or "Weed Risk")   end
+    if pestPct    >= pestMed    then table.insert(needs, g_i18n:getText("sf_hud_pests")   or "Pests")   end
+    if diseasePct >= diseaseMed and not diseaseHidden then table.insert(needs, g_i18n:getText("sf_hud_disease") or "Disease") end
+    if compPct    > 10          then table.insert(needs, g_i18n:getText("sf_hud_compaction") or "Compaction") end
+
+    local protected = g_i18n:getText("sf_hud_protected") or "protected"
+    local function pressureLine(pct, active)
+        if active then return string.format("%d%% (%s)", pct, protected) end
+        return string.format("%d%%", pct)
+    end
+
+    -- ── Assemble rows ────────────────────────────────────────
+    -- Each row carries a `group` ("early" or "late") that controls where it lands in the
+    -- native FIELD INFO box. That box updates an existing label in place rather than
+    -- re-inserting it, so a row's on-screen position is fixed by whichever native call
+    -- first creates it -- not by the order we build `lines` in here. installNativeFieldInfoHook
+    -- appends "early" rows right after the native Farmland/Owned by rows (fieldAddFarmland),
+    -- and "late" rows right after the native Crop type/Growth rows (fieldAddFruit), which is
+    -- what actually produces:
+    --   Farmland, Owned by, Soil Grade, Yield, pH, OM, Needs, Rotation, Crop type, Growth, Amend. burn risk
+    if simStatusStr then
+        table.insert(lines, {
+            group = "early",
+            label = g_i18n:getText("sf_fieldinfo_sim_status") or "Sim Status",
+            value = (g_i18n:getText("sf_fieldsentry_asleep") or "sim asleep") .. " (" .. simStatusStr .. ")"
+        })
+    end
+    table.insert(lines, { group = "early", label = g_i18n:getText("sf_fieldinfo_grade") or "Soil Grade", value = grade })
+    table.insert(lines, { group = "early", label = g_i18n:getText("sf_fieldinfo_yield") or "Yield",      value = yieldStr })
+    -- N/P/K (ppm) and Compaction are intentionally NOT duplicated here -- they're already
+    -- shown live with bar graphs on the Soil Monitor HUD panel, so repeating them as plain
+    -- numbers in this box was redundant. Compaction still feeds the "Needs" summary below
+    -- via compPct even though its own row is gone.
+    table.insert(lines, { group = "early", label = "pH",      value = string.format("%.1f", info.pH) })
+    table.insert(lines, { group = "early", label = "OM",      value = string.format("%.1f%%", info.organicMatter) })
+    if weedPct    > 0 then table.insert(lines, { group = "early", label = g_i18n:getText("sf_hud_weeds")   or "Weed Risk", value = pressureLine(weedPct,    info.herbicideActive) }) end
+    if pestPct    > 0 then table.insert(lines, { group = "early", label = g_i18n:getText("sf_hud_pests")   or "Pests",     value = pressureLine(pestPct,    info.insecticideActive) }) end
+    if diseaseHidden then
+        local unknownStr = (g_i18n:hasText("sf_hud_disease_unknown") and g_i18n:getText("sf_hud_disease_unknown"))
+            or "? (scout to identify)"
+        table.insert(lines, { group = "early", label = g_i18n:getText("sf_hud_disease") or "Disease", value = unknownStr })
+    else
+        if diseasePct > 0 then table.insert(lines, { group = "early", label = g_i18n:getText("sf_hud_disease") or "Disease",   value = pressureLine(diseasePct, info.fungicideActive) }) end
+        if activeDiseaseStr then
+            table.insert(lines, { group = "early", label = g_i18n:getText("sf_fieldinfo_disease") or "Active Disease", value = activeDiseaseStr })
+        end
+    end
+    table.insert(lines, {
+        group = "early",
+        label = g_i18n:getText("sf_fieldinfo_needs") or "Needs",
+        value = #needs > 0 and table.concat(needs, ", ") or (g_i18n:getText("sf_report_rec_optimal") or "All good")
+    })
+    -- Crop Rotation: always shown (Bonus/Fatigue/OK, or a neutral fallback when rotation
+    -- tracking has no data for this field yet -- e.g. crop rotation setting disabled, or
+    -- the field has no harvest history). Previously this row only appeared when
+    -- info.rotationStatus was set, which made it look "missing" rather than informative.
+    table.insert(lines, {
+        group = "early",
+        label = g_i18n:getText("sf_fieldinfo_rotation") or "Rotation",
+        value = rotStr or (g_i18n:getText("sf_report_rotation_na") or "N/A")
+    })
+    if showBurnRisk then
+        table.insert(lines, { group = "late", label = g_i18n:getText("sf_fieldinfo_burn_risk") or "Amend. burn risk", value = "Yes" })
+    end
+
+    return lines
+end
+
+-- ── Native FIELD INFO box (legacy standalone panel) ──────
+-- Kept for compatibility / debugging only. Not called during normal play anymore -
+-- see buildFieldInfoLines() above and HookManager:installNativeFieldInfoHook(), which
+-- injects the same rows directly into the base game's own FIELD INFO box instead of a
+-- separate panel.
+function SoilHUD:updateFieldInfoBox()
+    local box = self.fieldInfoBox
+    if not box then return end
+
+    if self.settings and self.settings.showFieldInfoBox == false then return end
+
+    -- Only show the native FIELD INFO style box when actually on a field.
+    -- This prevents it from showing up on roads, grass, or yards (Tier 2 farmland fallback).
+    if not self.isOnField then return end
+
+    local info = self.cachedFieldInfo
+    if not info then return end
+
+    if not g_SoilFertilityManager or not g_SoilFertilityManager.settings.enabled then return end
+
+    box:clear()
+    box:setTitle(g_i18n:getText("sf_fieldinfo_box_title") or "Soil Nutrients")
+
+    for _, line in ipairs(self:buildFieldInfoLines(info)) do
+        box:addLine(line.label, line.value)
+    end
+
+    box:showNextFrame()
+end
+
+-- ── Field detection ──────────────────────────────────────
+function SoilHUD:refreshFieldData()
+    local soilSys = g_SoilFertilityManager and g_SoilFertilityManager.soilSystem
+    if not soilSys then
+        self.cachedFieldId   = nil
+        self.cachedFieldInfo = nil
+        return
+    end
+
+    local fieldId, x, z = self:detectCurrentFieldId()
+    local prevId  = self.cachedFieldId
+    self.cachedFieldId = fieldId
+    self.isOnField     = (fieldId ~= nil)
+    self.cachedPlayerX = x
+    self.cachedPlayerZ = z
+
+    if fieldId then
+        -- Always use field-average values in the HUD bars so the player can
+        -- track whole-field progress while spraying. Local cell values are
+        -- available in the map overlay cell tooltip. (#555 user feedback)
+        self.cachedFieldInfo = soilSys:getFieldInfo(fieldId)
+
+        if fieldId ~= prevId and self.cachedFieldInfo then
+            local info = self.cachedFieldInfo
+            local ppm  = SoilConstants.PPM_DISPLAY or { N=1, P=1, K=1 }
+            SoilLogger.debug("HUD field → %s | N=%d (raw) → %dppm | P=%d → %dppm | K=%d → %dppm | pH=%.1f | OM=%.1f",
+                tostring(fieldId),
+                math.floor(info.nitrogen.value + 0.5),
+                math.floor(info.nitrogen.value   * ppm.N + 0.5),
+                math.floor(info.phosphorus.value + 0.5),
+                math.floor(info.phosphorus.value * ppm.P + 0.5),
+                math.floor(info.potassium.value  + 0.5),
+                math.floor(info.potassium.value  * ppm.K + 0.5),
+                info.pH,
+                info.organicMatter
+            )
+            SoilLogger.debug("HUD status → N:%s P:%s K:%s",
+                tostring(info.nitrogen.status),
+                tostring(info.phosphorus.status),
+                tostring(info.potassium.status)
+            )
+        end
+    else
+        self.cachedFieldInfo = nil
+        if prevId and prevId ~= fieldId then
+            SoilLogger.debug("HUD field → off-field (was %s)", tostring(prevId))
+        end
+    end
+
+    -- Pre-format display strings so draw() at 60 FPS never calls string.format
+    local info = self.cachedFieldInfo
+    if info and fieldId then
+        self._fmt_fieldText = string.format(g_i18n:getText("sf_hud_field"), fieldId)
+        -- Localize the crop name (#635): info.lastCrop is the raw uppercase fruit-type
+        -- identifier (e.g. "GREENRYE"); SoilUtils maps it to the engine's localized title.
+        local cropText = SoilUtils.getCropDisplayName(info.lastCrop)
+        if cropText then
+            self._fmt_cropText = cropText
+        elseif info.isMeadow then
+            -- Field Sentry meadow: a managed sward, not idle ground - say so (#697)
+            self._fmt_cropText = g_i18n:getText("sf_hud_meadow")
+        else
+            self._fmt_cropText = g_i18n:getText("sf_hud_fallow")
+        end
+        self._fmt_pHStr = string.format("%.1f",  info.pH)
+        self._fmt_omStr = string.format("%.1f%%", info.organicMatter)
+        -- N/P/K value strings pre-computed here; ghost-bar delta is still live in draw()
+        local ppm = SoilConstants.PPM_DISPLAY or { N=1, P=1, K=1 }
+        self._fmt_N = tostring(math.floor(info.nitrogen.value   * (ppm.N or 1) + 0.5))
+        self._fmt_P = tostring(math.floor(info.phosphorus.value * (ppm.P or 1) + 0.5))
+        self._fmt_K = tostring(math.floor(info.potassium.value  * (ppm.K or 1) + 0.5))
+    else
+        self._fmt_fieldText = g_i18n:getText("sf_hud_noField")
+        self._fmt_cropText  = nil
+        self._fmt_pHStr     = nil
+        self._fmt_omStr     = nil
+        self._fmt_N         = nil
+        self._fmt_P         = nil
+        self._fmt_K         = nil
+        self._fmt_covLines  = nil
+        self._fmt_compText  = nil
+        self._fmt_yieldText = nil
+    end
+
+    self._heightDirty = true
+end
+
+function SoilHUD:detectCurrentFieldId()
+    local x, z
+
+    -- Priority 1: g_localPlayer
+    if g_localPlayer then
+        if type(g_localPlayer.getIsInVehicle) == "function" and g_localPlayer:getIsInVehicle() then
+            local v = g_localPlayer:getCurrentVehicle()
+            if v and v.rootNode then
+                local ok, vx, vy, vz = pcall(getWorldTranslation, v.rootNode)
+                if ok then x, z = vx, vz end
+            end
+        end
+        if not x and g_localPlayer.rootNode then
+            local ok, px, py, pz = pcall(getWorldTranslation, g_localPlayer.rootNode)
+            if ok then x, z = px, pz end
+        end
+    end
+
+    -- Priority 2: controlled vehicle
+    if not x and g_currentMission and g_currentMission.controlledVehicle then
+        local v = g_currentMission.controlledVehicle
+        if v and v.rootNode then
+            local ok, vx, vy, vz = pcall(getWorldTranslation, v.rootNode)
+            if ok then x, z = vx, vz end
+        end
+    end
+
+    if not x then return nil end
+
+    -- Tier 1: direct field lookup via position
+    -- NOTE: do NOT guard with g_fieldManager.getFieldAtWorldPosition - in FS25's OOP
+    -- system methods live on the metatable, not the instance, so that check returns nil
+    -- even when the method is callable. Always use pcall directly.
+    -- NOTE: field.fieldId / field.id / field.index all return nil in FS25.
+    -- The correct identifier is field.farmland.id (confirmed in SoilFertilitySystem).
+    local fieldId = nil
+    if g_fieldManager then
+        local ok, field = pcall(function()
+            return g_fieldManager:getFieldAtWorldPosition(x, z)
+        end)
+        if ok and field and field.farmland and field.farmland.id then
+            fieldId = field.farmland.id
+        end
+    end
+
+    -- Tier 2: farmland object lookup
+    -- NOTE: getFarmlandIdAtWorldPosition does not exist in FS25.
+    -- getFarmlandAtWorldPosition returns a farmland object; read .id from it.
+    if not fieldId and g_farmlandManager then
+        local ok, farmland = pcall(function()
+            return g_farmlandManager:getFarmlandAtWorldPosition(x, z)
+        end)
+        if ok and farmland and farmland.id and farmland.id > 0 then
+            fieldId = farmland.id
+        end
+    end
+
+    return fieldId, x, z
+end
+
+-- ── Toggle visibility (J key) ────────────────────────────
+function SoilHUD:toggleVisibility()
+    self.visible = not self.visible
+    local msg = self.visible and "Soil HUD shown" or "Soil HUD hidden"
+    if g_currentMission and g_currentMission.hud and g_currentMission.hud.showBlinkingWarning then
+        g_currentMission.hud:showBlinkingWarning(msg, 2000)
+    end
+    self:saveLayout()
+end
+
+-- ── Color helpers ────────────────────────────────────────
+
+-- Returns poor, fair, good color tables based on colorblind setting.
+function SoilHUD:palette()
+    if self.settings and self.settings.colorblindMode then
+        return SoilHUD.CB_POOR, SoilHUD.CB_FAIR, SoilHUD.CB_GOOD
+    end
+    return SoilHUD.C_POOR, SoilHUD.C_FAIR, SoilHUD.C_GOOD
+end
+
+function SoilHUD:statusColor(status)
+    local poor, fair, good = self:palette()
+    if status == "Good" then return good
+    elseif status == "Fair" then return fair
+    else return poor end
+end
+
+function SoilHUD:pHColor(pH)
+    local poor, fair, good = self:palette()
+    if pH >= 6.5 and pH <= 7.0 then return good            -- optimal band
+    elseif pH > 7.0 and pH <= 7.5 then return poor         -- over-limed: treat as poor so players stop adding lime
+    elseif pH >= 5.5 then return fair                       -- slightly acidic: fair
+    else return poor end                                    -- very acidic
+end
+
+function SoilHUD:omColor(om)
+    local poor, fair, good = self:palette()
+    if om >= 4.0 then return good
+    elseif om >= 2.5 then return fair
+    else return poor end
+end
+
+function SoilHUD:overallStatus(info)
+    local rank = {Good = 1, Fair = 2, Poor = 3}
+    local worst = 1
+    -- N / P / K
+    for _, key in ipairs({"nitrogen", "phosphorus", "potassium"}) do
+        local r = rank[info[key].status] or 3
+        if r > worst then worst = r end
+    end
+    -- pH (threshold-based, palette-independent)
+    if info.pH then
+        local phR = math.floor((info.pH * 10) + 0.5) / 10
+        local s = (phR >= 6.5 and phR <= 7.0) and "Good"
+               or (phR >= 5.5 and phR <= 7.5) and "Fair"
+               or "Poor"
+        local r = rank[s] or 1
+        if r > worst then worst = r end
+    end
+    -- OM (threshold-based, palette-independent)
+    if info.organicMatter then
+        local s = (info.organicMatter >= 4.0) and "Good"
+               or (info.organicMatter >= 2.5) and "Fair"
+               or "Poor"
+        local r = rank[s] or 1
+        if r > worst then worst = r end
+    end
+    -- Weed / pest / disease pressures (0-100, 3-level: <25 Good, <60 Fair, else Poor)
+    for _, key in ipairs({"weedPressure", "pestPressure", "diseasePressure"}) do
+        local val = info[key]
+        if val and val >= 0 then
+            local r = (val >= 60) and 3 or (val >= 25) and 2 or 1
+            if r > worst then worst = r end
+        end
+    end
+    local poor, fair, good = self:palette()
+    if worst == 1 then return "Good", good
+    elseif worst == 2 then return "Fair", fair
+    else return "Poor", poor end
+end
+
+-- ── Draw helper ──────────────────────────────────────────
+function SoilHUD:drawRect(x, y, w, h, c, a)
+    if not self.fillOverlay then return end
+    local alpha = a or c[4] or 1.0
+    setOverlayColor(self.fillOverlay, c[1], c[2], c[3], alpha)
+    renderOverlay(self.fillOverlay, x, y, w, h)
+end
+
+--- Draws amber dots for each cell the combine has passed over today.
+--- Disappears automatically when full-field coverage is reached.
+function SoilHUD:drawHarvestTrail()
+    if not self.fillOverlay then return end
+    local soilSys = g_SoilFertilityManager and g_SoilFertilityManager.soilSystem
+    if not soilSys then return end
+    local fieldId = self.cachedFieldId
+    if not fieldId or fieldId <= 0 then return end
+    local field = soilSys.fieldData and soilSys.fieldData[fieldId]
+    if not field or not field.harvestTrailPts or #field.harvestTrailPts == 0 then return end
+
+    local px, pz = 0, 0
+    if g_localPlayer then
+        local ok, lx, _, lz = pcall(function() return g_localPlayer:getPosition() end)
+        if ok and lx then px, pz = lx, lz end
+    end
+
+    local maxDistSq = 200 * 200
+    local half = 0.0030
+
+    setOverlayColor(self.fillOverlay, 0.95, 0.65, 0.10, 0.45)
+    for _, pt in ipairs(field.harvestTrailPts) do
+        local dx = pt.wx - px
+        local dz = pt.wz - pz
+        if dx*dx + dz*dz <= maxDistSq then
+            local sx, sy, sz = project(pt.wx, pt.wy, pt.wz)
+            if sz <= 1 then
+                renderOverlay(self.fillOverlay, sx - half, sy - half, half*2, half*2)
+            end
+        end
+    end
+end
+
+--- Draws a semi-transparent dot at every boom cell sprayed this session.
+--- Disappears automatically when full-field coverage reaches 100%.
+function SoilHUD:drawSprayTrail()
+    if not self.fillOverlay then return end
+    local soilSys = g_SoilFertilityManager and g_SoilFertilityManager.soilSystem
+    if not soilSys then return end
+    local fieldId = self.cachedFieldId
+    if not fieldId or fieldId <= 0 then return end
+    local field = soilSys.fieldData and soilSys.fieldData[fieldId]
+    if not field or not field.sprayTrailPts or #field.sprayTrailPts == 0 then return end
+
+    -- Player world position for distance culling
+    local px, pz = 0, 0
+    if g_localPlayer then
+        local ok, lx, _, lz = pcall(function() return g_localPlayer:getPosition() end)
+        if ok and lx then px, pz = lx, lz end
+    end
+
+    local maxDistSq = 200 * 200
+    local half = 0.004  -- slightly larger than original 0.0025
+
+    setOverlayColor(self.fillOverlay, 0.25, 0.95, 0.55, 0.38)
+    for _, pt in ipairs(field.sprayTrailPts) do
+        local dx = pt.wx - px
+        local dz = pt.wz - pz
+        if dx*dx + dz*dz <= maxDistSq then
+            local sx, sy, sz = project(pt.wx, pt.wy, pt.wz)
+            if sz <= 1 then
+                renderOverlay(self.fillOverlay, sx - half, sy - half, half*2, half*2)
+            end
+        end
+    end
+end
+
+--- Draws earth-brown (plow) or tan (cultivate) dots for each cell tilled today.
+--- Disappears automatically when full-field coverage is reached.
+function SoilHUD:drawTillageTrail()
+    if not self.fillOverlay then return end
+    local soilSys = g_SoilFertilityManager and g_SoilFertilityManager.soilSystem
+    if not soilSys then return end
+    local fieldId = self.cachedFieldId
+    if not fieldId or fieldId <= 0 then return end
+    local field = soilSys.fieldData and soilSys.fieldData[fieldId]
+    if not field or not field.tillageTrailPts or #field.tillageTrailPts == 0 then return end
+
+    local px, pz = 0, 0
+    if g_localPlayer then
+        local ok, lx, _, lz = pcall(function() return g_localPlayer:getPosition() end)
+        if ok and lx then px, pz = lx, lz end
+    end
+
+    local maxDistSq = 200 * 200
+    local half = 0.0030
+
+    for _, pt in ipairs(field.tillageTrailPts) do
+        local dx = pt.wx - px
+        local dz = pt.wz - pz
+        if dx*dx + dz*dz <= maxDistSq then
+            local sx, sy, sz = project(pt.wx, pt.wy, pt.wz)
+            if sz <= 1 then
+                if pt.isPlow then
+                    setOverlayColor(self.fillOverlay, 0.55, 0.28, 0.05, 0.50)
+                else
+                    setOverlayColor(self.fillOverlay, 0.72, 0.52, 0.22, 0.45)
+                end
+                renderOverlay(self.fillOverlay, sx - half, sy - half, half*2, half*2)
+            end
+        end
+    end
+end
+
+-- ── Draw ─────────────────────────────────────────────────
+function SoilHUD:draw()
+    if not self.initialized then return end
+    if not self.settings.enabled then return end
+    if not self.settings.showHUD then return end
+    if not self.visible then return end
+    if not g_currentMission then return end
+
+    if not self.editMode then
+        if g_gui and (g_gui:getIsGuiVisible() or g_gui:getIsDialogVisible()) then return end
+        if g_currentMission.hud and g_currentMission.hud.ingameMap then
+            if g_currentMission.hud.ingameMap.state == IngameMap.STATE_LARGE_MAP then return end
+        end
+    end
+
+    if self.settings.showWorkTrail then
+        self:drawSprayTrail()
+        self:drawHarvestTrail()
+        self:drawTillageTrail()
+    end
+
+    self:drawPanel()
+
+    self:drawSprayerRatePanel()
+
+end
+
+-- ── Main panel ───────────────────────────────────────────
+function SoilHUD:drawPanel()
+    local s   = self.scale
+    local px  = self.panelX
+    local py  = self.panelY
+    local pw  = SoilHUD.BASE_W * s
+    local ph  = (self.currentHeight or SoilHUD.BASE_H) * s
+
+    local alpha = SoilConstants.HUD.TRANSPARENCY_LEVELS[self.settings.hudTransparency or 3]
+    local fontMult = SoilConstants.HUD.FONT_SIZE_MULTIPLIERS[self.settings.hudFontSize or 2]
+
+    -- Blend the chosen color theme into the background so transparency changes are visible.
+    -- Pure black at any alpha looks identical; a slight tint from the theme accent makes
+    -- the difference between Clear (0.42) and Solid (1.00) actually perceptible.
+    local theme = SoilConstants.HUD.COLOR_THEMES[self.settings.hudColorTheme or 1]
+    local bgR = 0.05 + theme.r * 0.04
+    local bgG = 0.05 + theme.g * 0.04
+    local bgB = 0.05 + theme.b * 0.04
+
+    -- Shadow
+    self:drawRect(px + 0.003*s, py - 0.003*s, pw, ph, SoilHUD.C_SHADOW)
+
+    -- Background (tinted by color theme, alpha set by transparency level)
+    self:drawRect(px, py, pw, ph, {bgR, bgG, bgB, 1}, alpha)
+
+    -- Title bar
+    local titleH = SoilHUD.TITLE_H * s
+    self:drawRect(px, py + ph - titleH, pw, titleH, SoilHUD.C_TITLE_BG)
+
+    -- Permanent border
+    local bw = 0.001
+    self:drawRect(px,           py,            pw, bw, SoilHUD.C_BORDER)
+    self:drawRect(px,           py + ph - bw,   pw, bw, SoilHUD.C_BORDER)
+    self:drawRect(px,           py,            bw, ph, SoilHUD.C_BORDER)
+    self:drawRect(px + pw - bw,  py,            bw, ph, SoilHUD.C_BORDER)
+
+    -- Edit mode chrome
+    if self.editMode then
+        local pulse = 0.55 + 0.45 * math.sin(self.animTimer * 0.004)
+        local ebw   = 0.002
+        self:drawRect(px,            py,             pw, ebw, {1.0, 0.55, 0.10, pulse})
+        self:drawRect(px,            py + ph - ebw,   pw, ebw, {1.0, 0.55, 0.10, pulse})
+        self:drawRect(px,            py,             ebw, ph, {1.0, 0.55, 0.10, pulse})
+        self:drawRect(px + pw - ebw,  py,             ebw, ph, {1.0, 0.55, 0.10, pulse})
+        for key, r in pairs(self:getResizeHandleRects()) do
+            local isHover = (self.hoverCorner == key)
+            self:drawRect(r.x, r.y, r.w, r.h, SoilHUD.C_EDIT_HDL, isHover and 1.0 or 0.65)
+        end
+    end
+
+    -- ── Content ───────────────────────────────────────────
+    local transparency = self.settings.hudTransparency or 3
+    setTextAlignment(RenderText.ALIGN_LEFT)
+
+    local pad  = SoilHUD.PAD * s
+    local tx   = px + pad
+    local ty   = py + ph - titleH * 0.5  -- vertical center of title bar
+
+    local info = self.cachedFieldInfo
+    -- Field put to sleep / disabled by Field Sentry: soil is frozen by intent, so the
+    -- monitor shows that state instead of stale frozen metrics (#692).
+    local asleep = info ~= nil and info.simDisabled == true
+
+    -- Title + overall status badge
+    setTextBold(true)
+    setTextColor(1, 1, 1, 1)
+    renderText(tx, ty - 0.006*s, 0.012 * fontMult * s, g_i18n:getText("sf_hud_title"))
+
+    if info and not asleep then
+        local statusLabel, statusCol = self:overallStatus(info)
+        setTextAlignment(RenderText.ALIGN_RIGHT)
+        setTextColor(statusCol[1], statusCol[2], statusCol[3], 1.0)
+        renderText(px + pw - pad, ty - 0.006*s, 0.011 * fontMult * s, g_i18n:getText("sf_report_rec_" .. statusLabel:lower()))
+    end
+    setTextBold(false)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+
+    -- Current Y cursor (below title bar)
+    local cy = py + ph - titleH - pad
+
+    -- Field / crop row (strings pre-formatted in refreshFieldData at 2 Hz)
+    local fieldText = self._fmt_fieldText
+    local cropText  = self._fmt_cropText
+
+    cy = cy - SoilHUD.LINE_H * s
+    setTextColor(SoilHUD.C_LABEL[1], SoilHUD.C_LABEL[2], SoilHUD.C_LABEL[3], SoilHUD.C_LABEL[4])
+    renderText(tx, cy, 0.010 * fontMult * s, fieldText or "")
+    if cropText then
+        setTextAlignment(RenderText.ALIGN_RIGHT)
+        setTextColor(SoilHUD.C_DIM[1], SoilHUD.C_DIM[2], SoilHUD.C_DIM[3], SoilHUD.C_DIM[4])
+        renderText(px + pw - pad, cy, 0.010 * fontMult * s, cropText)
+        setTextAlignment(RenderText.ALIGN_LEFT)
+    end
+
+    if asleep then
+        -- Asleep / disabled field (#692): one explanatory line in place of the soil metrics,
+        -- bracketed by dividers so the compact panel still reads as a deliberate state.
+        cy = cy - pad * 0.8
+        self:drawRect(px + pad, cy, pw - pad*2, 0.0005, SoilHUD.C_DIVIDER)
+        cy = cy - pad * 0.8
+        cy = cy - SoilHUD.LINE_H * s
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextColor(SoilHUD.C_DIM[1], SoilHUD.C_DIM[2], SoilHUD.C_DIM[3], SoilHUD.C_DIM[4])
+        renderText(px + pw * 0.5, cy + (SoilHUD.LINE_H - 0.010) * 0.5 * s, 0.010 * fontMult * s,
+            g_i18n:getText("sf_hud_asleep"))
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        cy = cy - pad * 0.8
+        self:drawRect(px + pad, cy, pw - pad*2, 0.0005, SoilHUD.C_DIVIDER)
+        cy = cy - pad * 0.8
+    end
+
+    -- Divider above N/P/K block; "(ppm)" unit label right-aligned on the same line
+    -- so the user sees the unit context once, not repeated on every row.
+    if not asleep then
+        cy = cy - pad * 0.8
+        self:drawRect(px + pad, cy, pw - pad*2, 0.0005, SoilHUD.C_DIVIDER)
+        setTextAlignment(RenderText.ALIGN_RIGHT)
+        setTextColor(SoilHUD.C_DIM[1], SoilHUD.C_DIM[2], SoilHUD.C_DIM[3], 0.60)
+        renderText(px + pw - pad, cy + 0.001*s, 0.007 * fontMult * s, g_i18n:getText("sf_hud_unit_ppm"))
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        cy = cy - pad * 0.8
+    end
+
+    if info and not asleep then
+        -- Use cached sprayer state (populated in update() to keep draw() free of game-object traversal)
+        local sprayer        = self._cachedSprayer
+        local fillType       = self._cachedFillType
+        local profile        = self._cachedProfile
+        local rateMultiplier = self._cachedRateMult
+
+        -- N / P / K rows
+        cy = self:drawNutrientRow("N", "N", info.nitrogen, px, cy, pw, s, fontMult, info, profile, fillType, rateMultiplier, self._fmt_N)
+        cy = self:drawNutrientRow("P", "P", info.phosphorus,  px, cy, pw, s, fontMult, info, profile, fillType, rateMultiplier, self._fmt_P)
+        cy = self:drawNutrientRow("K", "K", info.potassium,   px, cy, pw, s, fontMult, info, profile, fillType, rateMultiplier, self._fmt_K)
+
+        -- Divider
+        cy = cy - pad * 0.5
+        self:drawRect(px + pad, cy, pw - pad*2, 0.0005, SoilHUD.C_DIVIDER)
+        cy = cy - pad * 0.8
+
+        -- pH bar row (issue #438: center-anchored bar with ghost bar)
+        cy = self:drawPHRow(info, px, cy, pw, s, fontMult, fillType)
+
+        -- OM text row (compact, alongside divider)
+        cy = cy - SoilHUD.LINE_H * s
+        local omCol = self:omColor(info.organicMatter)
+        local omLabelX = tx
+        local omValX   = tx + 0.018*s
+        setTextColor(SoilHUD.C_LABEL[1], SoilHUD.C_LABEL[2], SoilHUD.C_LABEL[3], SoilHUD.C_LABEL[4])
+        renderText(omLabelX, cy, 0.010 * fontMult * s, g_i18n:getText("sf_hud_label_om"))
+        setTextColor(omCol[1], omCol[2], omCol[3], 1.0)
+        renderText(omValX + 0.015*s, cy, 0.010 * fontMult * s, self._fmt_omStr or "")
+
+        -- Divider below pH/OM row
+        cy = cy - SoilHUD.LINE_H * s
+        cy = cy - pad * 0.5
+        self:drawRect(px + pad, cy, pw - pad*2, 0.0005, SoilHUD.C_DIVIDER)
+        cy = cy - pad * 0.8
+
+        -- Weed / pest / disease pressure rows
+        local mgr = g_SoilFertilityManager
+        if mgr then
+            if mgr.settings.weedPressure    and ((info.weedPressure    or 0) > 0 or info.herbicideActive) then
+                cy = self:drawPressureRow("sf_hud_weeds", info.weedPressure or 0,
+                    info.herbicideActive, px, cy, pw, s, fontMult)
+            end
+            if mgr.settings.pestPressure    and ((info.pestPressure    or 0) > 0 or info.insecticideActive) then
+                cy = self:drawPressureRow("sf_hud_pests", info.pestPressure or 0,
+                    info.insecticideActive, px, cy, pw, s, fontMult)
+            end
+            if mgr.settings.diseasePressure and ((info.diseasePressure or 0) > 0 or info.fungicideActive) then
+                if info.activeDisease and not info.diseaseDiscovered then
+                    local unknownStr = (g_i18n:hasText("sf_hud_disease_unknown") and g_i18n:getText("sf_hud_disease_unknown"))
+                        or "? (scout to identify)"
+                    cy = self:drawPressureRow("sf_hud_disease", 0, false, px, cy, pw, s, fontMult, unknownStr)
+                else
+                    cy = self:drawPressureRow("sf_hud_disease", info.diseasePressure or 0,
+                        info.fungicideActive, px, cy, pw, s, fontMult)
+                end
+            end
+
+            -- Coverage rows: only show when player is actively in a fertilizer applicator.
+            -- May be two lines (daily coverage + per-pass PASS); each gets its own LINE_H
+            -- slot so the second line never overlaps the compaction/yield row below.
+            local covLines = self._fmt_covLines
+            if self._cachedSprayer and covLines then
+                local cov = info.sessionCoverageFraction or info.coverageFraction or 0
+                local minCov = SoilConstants.COVERAGE and SoilConstants.COVERAGE.MIN_FULL_CREDIT or 0.70
+                local covPoor, _, covGood = self:palette()
+                local cr, cg, cb = covPoor[1], covPoor[2], covPoor[3]
+                if cov >= minCov then cr, cg, cb = covGood[1], covGood[2], covGood[3] end
+                local pad = SoilHUD.PAD * s
+                setTextAlignment(RenderText.ALIGN_LEFT)
+                setTextColor(cr, cg, cb, 1.0)
+                for _, line in ipairs(covLines) do
+                    cy = cy - SoilHUD.LINE_H * s
+                    renderText(px + pad, cy + (SoilHUD.LINE_H - 0.010) * 0.5 * s, 0.010 * fontMult * s, line)
+                end
+            end
+
+            -- Compaction row
+            local compText = self._fmt_compText
+            if mgr.settings.compactionEnabled and compText then
+                local comp = info.compaction or 0
+                local cr, cg, cb
+                if comp > 60 then
+                    cr, cg, cb = 0.88, 0.25, 0.25
+                elseif comp > 20 then
+                    cr, cg, cb = 0.90, 0.55, 0.10
+                else
+                    cr, cg, cb = 0.32, 0.88, 0.44
+                end
+                local pad = SoilHUD.PAD * s
+                setTextAlignment(RenderText.ALIGN_LEFT)
+                setTextColor(cr, cg, cb, 1.0)
+                cy = cy - SoilHUD.LINE_H * s
+                renderText(px + pad, cy + (SoilHUD.LINE_H - 0.010) * 0.5 * s, 0.010 * fontMult * s, compText)
+            end
+        end
+
+        -- Amendment burn row - explains a low yield caused by lime/OM on a growing crop (#437)
+        local burnText = self._fmt_burnText
+        if burnText then
+            local pad = SoilHUD.PAD * s
+            setTextAlignment(RenderText.ALIGN_LEFT)
+            setTextColor(0.88, 0.25, 0.25, 1.0)  -- red: this is a penalty
+            cy = cy - SoilHUD.LINE_H * s
+            renderText(px + pad, cy + (SoilHUD.LINE_H - 0.010) * 0.5 * s, 0.010 * fontMult * s, burnText)
+        end
+
+        -- Amendment burn-risk row (#684) - heads-up that liming/manuring NOW would scorch the
+        -- crop. Mutually exclusive with the burn row above (only shown before any burn hits).
+        local burnRiskText = self._fmt_burnRiskText
+        if burnRiskText then
+            local pad = SoilHUD.PAD * s
+            setTextAlignment(RenderText.ALIGN_LEFT)
+            setTextColor(0.95, 0.62, 0.15, 1.0)  -- amber: a warning, not yet a penalty
+            cy = cy - SoilHUD.LINE_H * s
+            renderText(px + pad, cy + (SoilHUD.LINE_H - 0.010) * 0.5 * s, 0.010 * fontMult * s, burnRiskText)
+        end
+
+        -- Yield efficiency summary (nil when no managed crop)
+        local yieldText = self._fmt_yieldText
+        if yieldText then
+            local yieldEff = info.yieldEfficiency or 0
+            local yr, yg, yb
+            if yieldEff >= 90 then
+                yr, yg, yb = 0.32, 0.88, 0.44
+            elseif yieldEff >= 70 then
+                yr, yg, yb = 0.90, 0.82, 0.18
+            else
+                yr, yg, yb = 0.88, 0.25, 0.25
+            end
+            setTextAlignment(RenderText.ALIGN_LEFT)
+            setTextColor(yr, yg, yb, 1.0)
+            cy = cy - SoilHUD.LINE_H * s
+            renderText(px + pad, cy + (SoilHUD.LINE_H - 0.010) * 0.5 * s, 0.010 * fontMult * s, yieldText)
+        end
+
+        -- Divider before hint
+        cy = cy - pad * 0.5
+        self:drawRect(px + pad, cy, pw - pad*2, 0.0005, SoilHUD.C_DIVIDER)
+        cy = cy - pad * 0.8
+    elseif not info then
+        cy = cy - SoilHUD.LINE_H * s * 4  -- skip nutrient rows space (no field; asleep draws its own line)
+    end
+
+    -- Hint row
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    setTextColor(SoilHUD.C_HINT[1], SoilHUD.C_HINT[2], SoilHUD.C_HINT[3], SoilHUD.C_HINT[4])
+    if self.editMode then
+        renderText(px + pw * 0.5, cy, 0.009 * fontMult * s, g_i18n:getText("sf_hud_hint_edit"))
+    else
+        renderText(px + pw * 0.5, cy, 0.009 * fontMult * s, g_i18n:getText("sf_hud_hint_normal"))
+    end
+
+    -- Reset text state
+    setTextBold(false)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextColor(1, 1, 1, 1)
+end
+
+-- ── Nutrient bar row ─────────────────────────────────────
+-- Returns the new cy after drawing the row.
+-- label is the display label ("N", "N*", "P", "K"). baseLabel is the clean version ("N", "P", "K").
+-- cachedValStr is the pre-formatted base value string (no ghost-bar delta suffix yet).
+function SoilHUD:drawNutrientRow(label, baseLabel, nutrient, px, cy, pw, s, fontMult, info, profile, fillType, rateMultiplier, cachedValStr)
+    local pad   = SoilHUD.PAD * s
+    local rowH  = SoilHUD.ROW_H * s
+    local barH  = SoilHUD.BAR_H * s
+    local barW  = SoilHUD.BAR_W * s
+    local tx    = px + pad
+    local col   = self:statusColor(nutrient.status)
+
+    local cropTarget    = info and info.cropTargets and info.cropTargets[baseLabel]
+    local displayCol    = col
+    local displayStatus = nutrient.status
+    if cropTarget then
+        if nutrient.value >= cropTarget.opt then
+            displayCol    = self:statusColor("Good")
+            displayStatus = "Good"
+        elseif nutrient.value >= cropTarget.min then
+            displayCol    = self:statusColor("Fair")
+            displayStatus = "Fair"
+        else
+            displayCol    = self:statusColor("Poor")
+            displayStatus = "Poor"
+        end
+    end
+
+    cy = cy - rowH
+
+    -- Label (N / P / K)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextColor(SoilHUD.C_LABEL[1], SoilHUD.C_LABEL[2], SoilHUD.C_LABEL[3], SoilHUD.C_LABEL[4])
+    renderText(tx, cy + (rowH - 0.010*s) * 0.5, 0.010 * fontMult * s, label)
+
+    -- Bar background + fill
+    local barX = tx + 0.015*s
+    local barY = cy + (rowH - barH) * 0.5
+    self:drawRect(barX, barY, barW, barH, SoilHUD.C_BAR_BG)
+    
+    local fill = math.max(0, math.min(1, nutrient.value / 100))
+    if fill > 0 then
+        self:drawRect(barX, barY, barW * fill, barH, displayCol)
+    end
+
+    -- Projected "Ghost Bar" (V1.7 Realism Update)
+    -- Shows the expected nutrient gain for the remainder of the current application pass.
+    local projectedDelta = 0
+    if profile and profile[label] and info and info.nutrientBuffer then
+        local fillTypeIndex = fillType and fillType.index
+        if fillTypeIndex then
+            local currentBuffer = info.nutrientBuffer[fillTypeIndex] or 0
+            local br = SoilConstants.SPRAYER_RATE.BASE_RATES
+            local baseRate = (fillType and br[fillType.name]) or br.DEFAULT
+            
+            if baseRate then
+                -- Scale target volume by the current rate so the ghost bar reflects
+                -- what you'll actually apply at this rate setting (issue #278).
+                local targetVolume = (info.fieldArea or 1.0) * baseRate.value * (rateMultiplier or 1.0)
+
+                -- Ghost bar shows the gain remaining to reach the 90% threshold
+                local threshold = targetVolume * (SoilConstants.SPRAYER_RATE.FERTILIZER_COVERAGE_THRESHOLD or 0.90)
+                local remaining = math.max(0, threshold - currentBuffer)
+                
+                if remaining > 0 then
+                    -- Apply replenishment rate multiplier: the actual nutrient gain in
+                    -- applyFertilizer is scaled by rrMult; the ghost bar must match (#555).
+                    local sfm = g_SoilFertilityManager
+                    local rrIdx  = sfm and sfm.settings and sfm.settings.replenishmentRate or 3
+                    local rrMult = SoilConstants.DIFFICULTY and
+                        SoilConstants.DIFFICULTY.REPLENISHMENT_MULTIPLIERS and
+                        SoilConstants.DIFFICULTY.REPLENISHMENT_MULTIPLIERS[rrIdx] or 1.0
+                    projectedDelta = profile[label] * (remaining / 1000) / (info.fieldArea or 1.0) * rrMult
+                    local ghostFill = math.min(1.0 - fill, projectedDelta / 100)
+                    if ghostFill > 0 then
+                        self:drawRect(barX + barW * fill, barY, barW * ghostFill, barH, displayCol, 0.35)
+                    end
+                end
+            end
+        end
+    end
+
+    -- Threshold tick marks - only the poor/fair (minimum) boundary.
+    -- The fair/good yellow tick was removed (#554): with per-crop optimal ticks
+    -- already shown in cyan, having fair above the orange minimum caused the cyan
+    -- target to appear "outside" the high/low range on well-stocked crops.
+    local thresholdKey = baseLabel == "N" and "nitrogen"
+                      or baseLabel == "P" and "phosphorus"
+                      or baseLabel == "K" and "potassium"
+                      or nil
+    if thresholdKey then
+        local th = SoilConstants.STATUS_THRESHOLDS[thresholdKey]
+        if th then
+            local tickW  = 0.0005 * s
+            local tickH  = barH + 0.002 * s
+            local tickY  = barY - 0.001 * s
+            local poorX  = barX + barW * (th.poor / 100) - tickW * 0.5
+            self:drawRect(poorX, tickY, tickW, tickH, {0.90, 0.35, 0.20, 0.75})  -- orange-red = minimum threshold
+        end
+    end
+
+    -- Per-crop target tick at optimal level (bright cyan, taller than status ticks)
+    if cropTarget then
+        local tickW = 0.0008 * s
+        local tickH = barH + 0.005 * s
+        local tickY = barY - 0.0025 * s
+        local optX  = barX + barW * (cropTarget.opt / 100) - tickW * 0.5
+        self:drawRect(optX, tickY, tickW, tickH, {0.20, 0.85, 0.85, 0.90})
+    end
+
+    -- ppmMult uses baseLabel ("N"/"P"/"K") so it always resolves correctly in PPM_DISPLAY.
+    local ppmMult = SoilConstants.PPM_DISPLAY and SoilConstants.PPM_DISPLAY[baseLabel] or 1.0
+    local valX    = barX + barW + 0.006*s
+
+    setTextColor(displayCol[1], displayCol[2], displayCol[3], 1.0)
+
+    -- Base value string is pre-formatted in refreshFieldData (cachedValStr); only the
+    -- optional ghost-bar delta suffix is computed live here because it depends on the
+    -- current sprayer state which changes independently of the 0.5s field-detect cycle.
+    local valStr = cachedValStr or tostring(math.floor(nutrient.value * ppmMult + 0.5))
+    if cropTarget then
+        local optPpm = math.floor(cropTarget.opt * ppmMult + 0.5)
+        valStr = valStr .. "/" .. tostring(optPpm)
+    end
+    if projectedDelta > 0 then
+        local projPpm = math.floor(projectedDelta * ppmMult + 0.5)
+        if projPpm > 0 then
+            valStr = valStr .. string.format(" (+%d)", projPpm)
+        end
+    end
+    renderText(valX, cy + (rowH - 0.010*s) * 0.5, 0.010 * fontMult * s, valStr)
+
+    -- Status label
+    setTextAlignment(RenderText.ALIGN_RIGHT)
+    setTextColor(displayCol[1], displayCol[2], displayCol[3], 0.80)
+    renderText(px + pw - pad, cy + (rowH - 0.009*s) * 0.5, 0.009 * fontMult * s, displayStatus)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+
+    return cy
+end
+
+-- ── pH bar row ───────────────────────────────────────────
+-- Left-fill bar: fills from left edge to current pH position, colored by status.
+-- Optimal tick mark at pH 6.75 so the player can see how far they are from target.
+-- Ghost bar shows directional preview when a pH-modifying product is loaded.
+-- Returns updated cy.
+function SoilHUD:drawPHRow(info, px, cy, pw, s, fontMult, fillType)
+    local pad  = SoilHUD.PAD * s
+    local rowH = SoilHUD.ROW_H * s
+    local barH = SoilHUD.BAR_H * s
+    local barW = SoilHUD.BAR_W * s
+    local tx   = px + pad
+
+    cy = cy - rowH
+
+    -- Label
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextColor(SoilHUD.C_LABEL[1], SoilHUD.C_LABEL[2], SoilHUD.C_LABEL[3], SoilHUD.C_LABEL[4])
+    renderText(tx, cy + (rowH - 0.010*s) * 0.5, 0.010 * fontMult * s, g_i18n:getText("sf_hud_label_ph"))
+
+    local barX  = tx + 0.015*s
+    local barY  = cy + (rowH - barH) * 0.5
+    local PH_MIN, PH_MAX, PH_OPT = 5.0, 8.5, 6.75
+    local phRange = PH_MAX - PH_MIN
+
+    local pH = info.pH or PH_OPT
+    local phNorm  = (math.max(PH_MIN, math.min(PH_MAX, pH)) - PH_MIN) / phRange
+    local optNorm = (PH_OPT - PH_MIN) / phRange
+
+    local pHCol = self:pHColor(pH)
+
+    -- Background
+    self:drawRect(barX, barY, barW, barH, SoilHUD.C_BAR_BG)
+
+    -- Left-fill: from left edge to current pH position
+    if phNorm > 0 then
+        self:drawRect(barX, barY, phNorm * barW, barH, pHCol)
+    end
+
+    -- Ghost bar: directional preview if a pH-modifying product is loaded
+    if fillType then
+        local profile = SoilConstants.FERTILIZER_PROFILES and SoilConstants.FERTILIZER_PROFILES[fillType.name]
+        if profile and profile.pH then
+            local ghostW = barW * 0.15 * (math.abs(profile.pH) / 0.16)
+            ghostW = math.max(barW * 0.04, math.min(barW * 0.25, ghostW))
+            if profile.pH > 0 then
+                -- Raises pH: ghost extends right from current fill edge
+                self:drawRect(barX + phNorm * barW, barY, ghostW, barH, pHCol, 0.35)
+            else
+                -- Lowers pH: ghost extends left from current fill edge
+                local gx = barX + phNorm * barW - ghostW
+                self:drawRect(math.max(barX, gx), barY, ghostW, barH, pHCol, 0.35)
+            end
+        end
+    end
+
+    -- Optimal tick mark at pH 6.75
+    local divW = 0.0005 * s
+    local optX = barX + optNorm * barW
+    self:drawRect(optX - divW*0.5, barY - 0.001*s, divW, barH + 0.002*s, {0.85, 0.85, 0.85, 0.70})
+
+    -- Numeric value
+    local valX = barX + barW + 0.006*s
+    setTextColor(pHCol[1], pHCol[2], pHCol[3], 1.0)
+    renderText(valX, cy + (rowH - 0.010*s) * 0.5, 0.010 * fontMult * s,
+               string.format("%.1f", pH))
+
+    -- Status text (right-aligned)
+    local phStatus
+    if pH >= 6.5 and pH <= 7.0 then phStatus = "Good"
+    elseif pH >= 5.5 and pH <= 7.5 then phStatus = "Fair"
+    else phStatus = "Poor" end
+    setTextAlignment(RenderText.ALIGN_RIGHT)
+    setTextColor(pHCol[1], pHCol[2], pHCol[3], 0.80)
+    renderText(px + pw - pad, cy + (rowH - 0.009*s) * 0.5, 0.009 * fontMult * s, phStatus)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+
+    return cy
+end
+
+-- ── Pressure bar row ─────────────────────────────────────
+-- Draws a single weed/pest/disease pressure row.
+-- pressure is 0-100.  isProtected shows "(protected)" suffix when true.
+-- Returns updated cy after the row.
+function SoilHUD:drawPressureRow(labelKey, pressure, isProtected, px, cy, pw, s, fontMult, hiddenText)
+    local pad      = SoilHUD.PAD * s
+    local rowH     = SoilHUD.LINE_H * s
+    local barH     = SoilHUD.BAR_H * s
+    local barW     = SoilHUD.BAR_W * s
+    local textSize = 0.010 * fontMult * s
+    local tx       = px + pad
+
+    -- Pre-decrement so the row occupies [cy, cy+rowH] - same pattern as drawNutrientRow,
+    -- which ensures bars are centred within their own row and not in the row above (#HUD).
+    cy = cy - rowH
+
+    -- Discovery gate: an unscouted named infection renders "? (scout to identify)" in place
+    -- of the bar + %, so neither the severity nor the name leaks on the free monitor.
+    if hiddenText then
+        setTextColor(SoilHUD.C_LABEL[1], SoilHUD.C_LABEL[2], SoilHUD.C_LABEL[3], SoilHUD.C_LABEL[4])
+        renderText(tx, cy + (rowH - textSize) * 0.5, textSize, g_i18n:getText(labelKey))
+        setTextAlignment(RenderText.ALIGN_LEFT)
+        setTextColor(SoilHUD.C_FAIR[1], SoilHUD.C_FAIR[2], SoilHUD.C_FAIR[3], 1.0)
+        renderText(tx + 0.038*s, cy + (rowH - textSize) * 0.5, textSize, hiddenText)
+        return cy
+    end
+
+    -- 3-level color aligned with Constants thresholds (WEED_PRESSURE.LOW / MEDIUM)
+    local wp = SoilConstants.WEED_PRESSURE  -- LOW=20, MEDIUM=50 (shared by weed/pest/disease)
+    local col
+    if pressure < wp.LOW        then col = SoilHUD.C_GOOD
+    elseif pressure < wp.MEDIUM then col = SoilHUD.C_FAIR
+    else                             col = SoilHUD.C_POOR end
+
+    -- Label - vertically centred in row
+    setTextColor(SoilHUD.C_LABEL[1], SoilHUD.C_LABEL[2], SoilHUD.C_LABEL[3], SoilHUD.C_LABEL[4])
+    renderText(tx, cy + (rowH - textSize) * 0.5, textSize, g_i18n:getText(labelKey))
+
+    -- Bar - centred in row, horizontally aligned with nutrient bars
+    local barX = tx + 0.038*s
+    local barY = cy + (rowH - barH) * 0.5
+    self:drawRect(barX, barY, barW, barH, SoilHUD.C_BAR_BG)
+    local fill = math.max(0, math.min(1, pressure / 100))
+    if fill > 0 then
+        self:drawRect(barX, barY, barW * fill, barH, col)
+    end
+
+    -- Value + protection tag - left-aligned right after bar (matches N/P/K value position)
+    local label = string.format("%.0f%%", pressure)
+    if isProtected then label = label .. " " .. g_i18n:getText("sf_hud_protected") end
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextColor(col[1], col[2], col[3], 1.0)
+    renderText(barX + barW + 0.006*s, cy + (rowH - textSize) * 0.5, textSize, label)
+
+    return cy
+end
+
+-- ── Sprayer fill-type helpers ─────────────────────────────
+--- Returns the FillType object currently loaded in the sprayer, or nil.
+-- Handles vehicles with spec_sprayer (standard sprayers), as well as
+-- slurry tankers, manure spreaders, and lime spreaders (e.g. Vredo DLC, #728).
+function SoilHUD:getSprayerFillType(sprayer)
+    if not sprayer then return nil end
+    local fillTypeIndex
+
+    -- Priority 1: spec_sprayer workAreaParameters (populated while actively spraying)
+    local spec = sprayer.spec_sprayer
+    if spec and spec.workAreaParameters then
+        local ft = spec.workAreaParameters.sprayFillType
+        if ft and ft > 0 then fillTypeIndex = ft end
+    end
+
+    -- Priority 2: Issue #708 - prefer the physical tank contents over wap.sprayFillType,
+    -- which AI/CP can leave pointing at the wrong product after a headland restart.
+    fillTypeIndex = SoilUtils.resolveSprayerFillTypeIndex(sprayer, fillTypeIndex)
+
+    -- Priority 3: check slurry/manure/lime tanker specifications directly.
+    -- The Vredo DLC VT7138 and similar vehicles have spec_slurryTanker or
+    -- spec_manureSpreader but the implement sub-entity may not have spec_sprayer
+    -- at all, so the standard sprayer-based queries above return nil. (#728)
+    if not fillTypeIndex then
+        for _, specName in ipairs({"spec_slurryTanker", "spec_manureSpreader", "spec_limeSpreader", "spec_manureBarrel"}) do
+            local tankSpec = sprayer[specName]
+            if tankSpec and tankSpec.fillUnitIndex then
+                local ok, ft = pcall(function() return sprayer:getFillUnitFillType(tankSpec.fillUnitIndex) end)
+                if ok and ft and ft > 0 and ft ~= FillType.UNKNOWN then
+                    fillTypeIndex = ft
+                    break
+                end
+            end
+        end
+    end
+
+    -- Priority 4: fall back to generic fill unit query (works when parked)
+    if not fillTypeIndex then
+        local ok, units = pcall(function() return sprayer:getFillUnits() end)
+        if ok and units then
+            for i = 1, #units do
+                local ft = sprayer:getFillUnitFillType(i)
+                if ft and ft > 0 and ft ~= FillType.UNKNOWN then
+                    fillTypeIndex = ft
+                    break
+                end
+            end
+        end
+    end
+
+    if not fillTypeIndex then return nil end
+    return g_fillTypeManager and g_fillTypeManager:getFillTypeByIndex(fillTypeIndex)
+end
+
+--- Returns the BASE_RATES entry for a fill type, falling back to DEFAULT.
+function SoilHUD:getRateConfig(fillType)
+    local br = SoilConstants.SPRAYER_RATE.BASE_RATES
+    if fillType and br[fillType.name] then
+        return br[fillType.name]
+    end
+    return br.DEFAULT
+end
+
+--- Returns a formatted rate string with units for the given multiplier.
+--- Shows gal/ac (liquid) or lb/ac (dry) when useImperialUnits is true,
+--- otherwise L/ha or kg/ha.
+function SoilHUD:formatRate(multiplier, rateConfig)
+    local value    = rateConfig.value * multiplier
+    local imperial = (self.settings.useImperialUnits ~= false)
+    local conv     = SoilConstants.SPRAYER_RATE
+
+    -- For very low base rates (Insecticide/Fungicide), show 1 decimal place
+    local fmt = (rateConfig.value < 10.0) and "%.1f" or "%.0f"
+
+    if rateConfig.unit == "liquid" then
+        if imperial then
+            local impVal = value * conv.L_PER_HA_TO_GAL_PER_AC
+            return string.format(fmt .. " gal/ac", impVal)
+        else
+            return string.format(fmt .. " L/ha", value)
+        end
+    else
+        if imperial then
+            local impVal = value * conv.KG_PER_HA_TO_LB_PER_AC
+            return string.format(fmt .. " lb/ac", impVal)
+        else
+            return string.format(fmt .. " kg/ha", value)
+        end
+    end
+end
+
+--- Returns just the numeric part of the rate (no unit suffix), for adjacent step labels.
+function SoilHUD:formatRateNumber(multiplier, rateConfig)
+    local value    = rateConfig.value * multiplier
+    local imperial = (self.settings.useImperialUnits ~= false)
+    local conv     = SoilConstants.SPRAYER_RATE
+
+    -- For very low base rates, show 1 decimal place
+    local fmt = (rateConfig.value < 10.0) and "%.1f" or "%.0f"
+
+    if rateConfig.unit == "liquid" then
+        if imperial then
+            return string.format(fmt, value * conv.L_PER_HA_TO_GAL_PER_AC)
+        else
+            return string.format(fmt, value)
+        end
+    else
+        if imperial then
+            return string.format(fmt, value * conv.KG_PER_HA_TO_LB_PER_AC)
+        else
+            return string.format(fmt, value)
+        end
+    end
+end
+
+-- Computes the STEPS index corresponding to the optimal application rate for the
+-- currently planted crop, using the same weighted-deficit formula as calculateAutoRateIndex
+-- but substituting per-crop opt targets from cropTargets instead of AUTO_RATE_TARGETS.
+-- Returns nil when: no crop planted, fill type has no N/P/K, or field already at/above
+-- all relevant crop targets (no tick needed when the field is already fine).
+function SoilHUD:_calcCropTargetRateIdx(fillType)
+    if not fillType then return nil end
+    local info = self.cachedFieldInfo
+    if not info or not info.cropTargets then return nil end
+
+    local profile = SoilConstants.FERTILIZER_PROFILES and SoilConstants.FERTILIZER_PROFILES[fillType.name]
+    if not profile then return nil end
+
+    local ct           = info.cropTargets
+    local totalWeight  = 0
+    local weightedDef  = 0
+    local anyDeficit   = false
+
+    if profile.N and profile.N > 0 and ct.N and ct.N.opt > 0 then
+        local deficit = math.max(0, ct.N.opt - info.nitrogen.value) / ct.N.opt
+        if deficit > 0 then anyDeficit = true end
+        weightedDef  = weightedDef  + deficit * profile.N
+        totalWeight  = totalWeight  + profile.N
+    end
+    if profile.P and profile.P > 0 and ct.P and ct.P.opt > 0 then
+        local deficit = math.max(0, ct.P.opt - info.phosphorus.value) / ct.P.opt
+        if deficit > 0 then anyDeficit = true end
+        weightedDef  = weightedDef  + deficit * profile.P
+        totalWeight  = totalWeight  + profile.P
+    end
+    if profile.K and profile.K > 0 and ct.K and ct.K.opt > 0 then
+        local deficit = math.max(0, ct.K.opt - info.potassium.value) / ct.K.opt
+        if deficit > 0 then anyDeficit = true end
+        weightedDef  = weightedDef  + deficit * profile.K
+        totalWeight  = totalWeight  + profile.K
+    end
+
+    -- No relevant nutrients in this fertilizer, or field already at/above all targets
+    if totalWeight <= 0 or not anyDeficit then return nil end
+
+    local defFraction = weightedDef / totalWeight
+    local targetMult  = 0.20 + defFraction * (1.20 - 0.20)
+    targetMult = math.max(0.20, math.min(1.20, targetMult))
+
+    local steps   = SoilConstants.SPRAYER_RATE.STEPS
+    local bestIdx = SoilConstants.SPRAYER_RATE.DEFAULT_INDEX
+    local bestDiff = math.huge
+    for i, step in ipairs(steps) do
+        local diff = math.abs(step - targetMult)
+        if diff < bestDiff then
+            bestDiff = diff
+            bestIdx  = i
+        end
+    end
+    return bestIdx
+end
+
+
+function SoilHUD:drawSprayerRatePanel()
+    local sprayer = self:getCurrentSprayer()
+    if sprayer == nil then return end
+
+    local rm = g_SoilFertilityManager and g_SoilFertilityManager.sprayerRateManager
+    if rm == nil then return end
+
+    local s          = self.scale
+    local steps      = SoilConstants.SPRAYER_RATE.STEPS
+    local currentIdx = rm:getIndex(sprayer.id)
+    local fontMult   = SoilConstants.HUD.FONT_SIZE_MULTIPLIERS[self.settings.hudFontSize or 2]
+    local fillType   = self:getSprayerFillType(sprayer)
+    local rateConfig = self:getRateConfig(fillType)
+    local curMult    = steps[currentIdx]
+
+    -- Panel geometry
+    local pw      = SoilHUD.BASE_W * s
+    local padV    = self:py(5)  * s
+    local barH    = self:py(4)  * s
+    local scrollH = self:py(22) * s
+    local headerH = self:py(16) * s
+    local panelH  = padV + barH + padV + scrollH + padV + headerH
+    local gap     = self:py(6) * s
+    local panelX  = self.panelX
+    local panelY  = self.panelY - gap - panelH
+    local cx      = panelX + pw * 0.5
+
+    -- Shadow + background + border (match main panel theme + transparency)
+    local rTheme = SoilConstants.HUD.COLOR_THEMES[self.settings.hudColorTheme or 1]
+    local rBgR = 0.05 + rTheme.r * 0.04
+    local rBgG = 0.05 + rTheme.g * 0.04
+    local rBgB = 0.05 + rTheme.b * 0.04
+    local rAlpha = SoilConstants.HUD.TRANSPARENCY_LEVELS[self.settings.hudTransparency or 3]
+    self:drawRect(panelX + 0.002*s, panelY - 0.002*s, pw, panelH, SoilHUD.C_SHADOW)
+    self:drawRect(panelX, panelY, pw, panelH, {rBgR, rBgG, rBgB, 1}, rAlpha)
+    local bw = 0.001
+    self:drawRect(panelX,           panelY,               pw, bw, SoilHUD.C_BORDER)
+    self:drawRect(panelX,           panelY + panelH - bw,  pw, bw, SoilHUD.C_BORDER)
+    self:drawRect(panelX,           panelY,               bw, panelH, SoilHUD.C_BORDER)
+    self:drawRect(panelX + pw - bw,  panelY,               bw, panelH, SoilHUD.C_BORDER)
+
+    -- Header: "APP. RATE  AUTO: OFF [<key>]" or "APP. RATE  ( AUTO: ON )".
+    -- The toggle key is read live from the input binding. SF_TOGGLE_AUTO ships
+    -- unbound, so if the player has not bound it we show no key hint at all.
+    -- isAuto = auto rate mode active on this vehicle AND the setting is enabled
+    local isAuto = rm:getAutoMode(sprayer.id) and self.settings.autoRateControl
+    local autoKey = ""   -- stays empty until a real bound key is found below
+    if g_inputDisplayManager ~= nil then
+        local ok, helpElement = pcall(function()
+            -- Four-argument form per FS25 API: (action1, action2, text, ignoreComboButtons)
+            return g_inputDisplayManager:getControllerSymbolOverlays(InputAction.SF_TOGGLE_AUTO, "", "", false)
+        end)
+        if ok and helpElement ~= nil and helpElement.keys ~= nil and #helpElement.keys > 0 then
+            -- keys is an array of display strings, one per key in the combo (e.g. {"Shift","L"})
+            -- Join them with "+" to produce "Shift+L"
+            local parts = {}
+            for _, k in ipairs(helpElement.keys) do
+                table.insert(parts, tostring(k))
+            end
+            autoKey = table.concat(parts, "+")
+        end
+    end
+    -- Separate the mode status from the toggle hint so AUTO is never ambiguous
+    local headerText
+    if isAuto then
+        headerText = g_i18n:getText("sf_sprayer_auto_on")
+    elseif autoKey ~= "" then
+        headerText = string.format(g_i18n:getText("sf_sprayer_auto_off"), autoKey)
+    else
+        -- Action is unbound: drop the "[key]" hint instead of showing a fake key
+        headerText = string.format(g_i18n:getText("sf_sprayer_auto_off"), "")
+        headerText = headerText:gsub("%s*%[%s*%]", ""):gsub("%s+$", "")
+    end
+
+    setTextBold(true)
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    setTextColor(1, 1, 1, 0.90)
+    if isAuto then
+        setTextColor(0.4, 1.0, 0.4, 1.0)
+    end
+    renderText(cx, panelY + panelH - headerH * 0.5 - self:py(3)*s,
+        0.009 * fontMult * s, headerText)
+    setTextBold(false)
+
+    -- Rate scroll row base Y
+    local scrollY = panelY + padV + barH + padV
+
+    -- Current rate color (burn-aware or auto-aware)
+    local curCol
+    if isAuto then
+        curCol = {0.4, 1.0, 0.4, 1.0}
+    elseif curMult >= SoilConstants.SPRAYER_RATE.BURN_GUARANTEED_THRESHOLD then
+        curCol = {1.0, 0.20, 0.20, 1.0}
+    elseif curMult > SoilConstants.SPRAYER_RATE.BURN_RISK_THRESHOLD then
+        curCol = {0.95, 0.65, 0.10, 1.0}
+    else
+        curCol = {1.0, 1.0, 1.0, 1.0}
+    end
+
+    -- Current rate (large, centered, bold)
+    local curRateStr = self:formatRate(curMult, rateConfig)
+    setTextBold(true)
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    setTextColor(curCol[1], curCol[2], curCol[3], 1.0)
+    renderText(cx, scrollY + self:py(7)*s, 0.013 * fontMult * s, curRateStr)
+    setTextBold(false)
+
+    -- In Auto-Mode, show what we are targeting below the rate
+    if isAuto and fillType then
+        local profile = SoilConstants.FERTILIZER_PROFILES[fillType.name]
+        if profile then
+            local targetText = g_i18n:getText("sf_sprayer_target")
+            local defaults = SoilConstants.SPRAYER_RATE.AUTO_RATE_TARGETS
+            if defaults then
+                local ct = self.cachedFieldInfo and self.cachedFieldInfo.cropTargets
+                local targets = ct and {
+                    N  = ct.N and ct.N.opt or defaults.N,
+                    P  = ct.P and ct.P.opt or defaults.P,
+                    K  = ct.K and ct.K.opt or defaults.K,
+                    pH = defaults.pH,
+                    OM = defaults.OM,
+                } or defaults
+                local omPrimarySet = SoilConstants.SPRAYER_RATE and SoilConstants.SPRAYER_RATE.OM_PRIMARY_PRODUCTS
+                local isOMPrimary = omPrimarySet and omPrimarySet[fillType.name]
+                local ppm = SoilConstants.PPM_DISPLAY or { N=1, P=1, K=1 }
+                -- Organic products are sized by whichever need is bigger (OM or N/P/K), so show
+                -- the OM target as well as the nutrients - the readout then matches the rate.
+                if isOMPrimary then
+                    targetText = targetText .. string.format("%.1f", targets.OM) .. "% OM "
+                end
+                if profile.N and profile.N > 0 then targetText = targetText .. math.floor(targets.N * (ppm.N or 1) + 0.5) .. "N " end
+                if profile.P and profile.P > 0 then targetText = targetText .. math.floor(targets.P * (ppm.P or 1) + 0.5) .. "P " end
+                if profile.K and profile.K > 0 then targetText = targetText .. math.floor(targets.K * (ppm.K or 1) + 0.5) .. "K " end
+                if profile.pH and profile.pH > 0 then targetText = targetText .. targets.pH .. "pH " end
+                setTextColor(0.7, 0.9, 0.7, 0.8)
+                renderText(cx, scrollY - self:py(6)*s, 0.008 * fontMult * s, targetText)
+            end
+        end
+    end
+
+    -- Adjacent steps: offsets -2, -1, +1, +2
+    -- Positioned symmetrically around center, dimming by distance
+    local adjPositions = { [-2] = -0.38, [-1] = -0.21, [1] = 0.21, [2] = 0.38 }
+    local adjSizes     = { [-2] = 0.008, [-1] = 0.009, [1] = 0.009, [2] = 0.008 }
+    local adjAlphas    = { [-2] = 0.28,  [-1] = 0.50,  [1] = 0.50,  [2] = 0.28  }
+
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    for _, offset in ipairs({-2, -1, 1, 2}) do
+        local adjIdx = currentIdx + offset
+        if adjIdx >= 1 and adjIdx <= #steps then
+            local adjStr = self:formatRateNumber(steps[adjIdx], rateConfig)
+            setTextColor(1.0, 1.0, 1.0, adjAlphas[offset])
+            renderText(cx + pw * adjPositions[offset], scrollY + self:py(7)*s,
+                adjSizes[offset] * fontMult * s, adjStr)
+        end
+    end
+
+    -- Progress bar
+    local progress = (currentIdx - 1) / (#steps - 1)
+    local barPad   = pw * 0.06
+    local barW     = pw - barPad * 2
+    local barY     = panelY + padV
+    self:drawRect(panelX + barPad, barY, barW, barH, SoilHUD.C_BAR_BG)
+    if progress > 0 then
+        self:drawRect(panelX + barPad, barY, barW * progress, barH, curCol)
+    end
+
+    -- Crop-optimal rate marker (cyan tick on the progress bar)
+    -- Only shown when a crop is planted AND the field is below that crop's optimal level
+    -- for at least one nutrient covered by the current fill type.
+    local cropOptIdx = self:_calcCropTargetRateIdx(fillType)
+    if cropOptIdx then
+        local optProgress = (cropOptIdx - 1) / (#steps - 1)
+        local tickW = 0.0012 * s
+        local tickH = barH + 0.006 * s
+        local tickX = panelX + barPad + barW * optProgress - tickW * 0.5
+        local tickY = barY - 0.003 * s
+        self:drawRect(tickX, tickY, tickW, tickH, {0.20, 0.85, 0.85, 1.0})
+    end
+
+    -- Burn warning below panel
+    local warnY = panelY - self:py(14) * s
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    if curMult >= SoilConstants.SPRAYER_RATE.BURN_GUARANTEED_THRESHOLD then
+        setTextColor(1.0, 0.15, 0.15, 1.0)
+        renderText(cx, warnY, 0.010 * fontMult * s, g_i18n:getText("sf_sprayer_burn_guaranteed"))
+    elseif curMult > SoilConstants.SPRAYER_RATE.BURN_RISK_THRESHOLD then
+        setTextColor(0.95, 0.65, 0.10, 1.0)
+        renderText(cx, warnY, 0.010 * fontMult * s, g_i18n:getText("sf_sprayer_burn_possible"))
+    end
+
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextColor(1, 1, 1, 1)
+end
+
+-- ── Sprayer / spreader detection ────────────────────────────────────
+-- Recursively walks the attacher-joint implement tree of `vehicle` looking
+-- for the first attached object that passes isFertilizerApplicator.
+-- Used so that tractor+spreader combos show the rate panel even though the
+-- player is seated in the tractor, not the spreader.
+-- Safe: wrapped in pcall; returns nil on any API error.
+local function findApplicatorImplement(vehicle)
+    if not vehicle then return nil end
+    local ok, spec = pcall(function() return vehicle.spec_attacherJoints end)
+    if not ok or not spec then return nil end
+    local ok2, implements = pcall(function() return spec.attachedImplements end)
+    if not ok2 or not implements then return nil end
+    for _, impl in pairs(implements) do
+        local obj = impl.object
+        if obj then
+            if SoilFertilityManager.isFertilizerApplicator(obj) then
+                return obj
+            end
+            -- Recurse: implements can themselves have implements (e.g. wagon train)
+            local found = findApplicatorImplement(obj)
+            if found then return found end
+        end
+    end
+    return nil
+end
+
+-- Returns the fertilizer applicator the player should adjust rate for:
+--   1. The directly driven vehicle (self-propelled sprayer / spreader)
+--   2. First attached implement that passes isFertilizerApplicator (tractor+spreader)
+-- Returns the current vehicle if it is any fertilizer applicator (liquid sprayer,
+-- dry spreader, or planter with fertilizer capability).  Uses isFertilizerApplicator
+-- so the rate panel appears for all equipment types, not just spec_sprayer vehicles.
+function SoilHUD:getCurrentSprayer()
+    local player = g_localPlayer
+    if player == nil then return nil end
+    if type(player.getIsInVehicle) ~= "function" then return nil end
+    if not player:getIsInVehicle() then
+        -- State change: was in sprayer, now not
+        if self._lastSprayerDetected ~= false then
+            self._lastSprayerDetected = false
+            SoilLogger.debug("getCurrentSprayer: player NOT in vehicle - rate panel hidden")
+        end
+        return nil
+    end
+    local vehicle = player:getCurrentVehicle()
+    if not vehicle then return nil end
+
+    local result = nil
+    if SoilFertilityManager and SoilFertilityManager.isFertilizerApplicator then
+        if SoilFertilityManager.isFertilizerApplicator(vehicle) then
+            -- Self-propelled: the driven vehicle is the applicator.
+            -- ALSO scan for an attached implement that carries the actual product
+            -- (e.g. the Vredo DLC VT7138 where the chassis has spec_sprayer but
+            --  the slurry tank + boom is an implement sub-entity). Prefer the
+            --  implement when one exists so fill-type resolution reads the correct
+            --  physical tank (LIQUIDMANURE, not LIQUIDFERTILIZER, #728).
+            local implement = findApplicatorImplement(vehicle)
+            result = implement or vehicle
+        else
+            -- Pulled implement: scan the attacher joint tree
+            result = findApplicatorImplement(vehicle)
+        end
+    elseif vehicle.spec_sprayer then
+        -- Fallback: SoilFertilityManager not yet available, accept any sprayer
+        result = vehicle
+    end
+
+    -- Log only on state change to avoid log spam
+    local prevId = self._lastSprayerVehicleId
+    local newId  = result and result.id or nil
+    if prevId ~= newId then
+        self._lastSprayerVehicleId = newId
+        self._lastSprayerDetected  = (result ~= nil)
+        if result then
+            local isImpl = (result ~= vehicle) and "IMPLEMENT" or "DIRECT"
+            SoilLogger.debug("getCurrentSprayer: APPLICATOR %s id=%s cfg=%s",
+                isImpl, tostring(result.id), tostring(result.configFileName))
+        else
+            SoilLogger.debug("getCurrentSprayer: no applicator on vehicle cfg=%s - rate panel hidden",
+                tostring(vehicle.configFileName))
+        end
+    end
+    return result
+end
+
+-- ── Pixel helpers ────────────────────────────────────────
+function SoilHUD:px(pixels) return pixels / 1920 end
+function SoilHUD:py(pixels) return pixels / 1080 end

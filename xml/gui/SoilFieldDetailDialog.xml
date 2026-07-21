@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<GUI onOpen="onOpen" onClose="onClose" onCreate="onCreate">
+  <GuiElement profile="newLayer"/>
+  <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
+
+  <GuiElement profile="sfDetail_bg" id="dialogElement">
+    <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
+    <ThreePartBitmap profile="fs25_dialogBgTop"/>
+    <ThreePartBitmap profile="fs25_dialogBgBottom"/>
+
+    <GuiElement profile="fs25_dialogContentContainer">
+
+      <Text profile="fs25_dialogTitle" id="detailTitle"
+            text="$l10n_sf_detail_title" position="0px -30px"/>
+
+      <!-- Field ID (left) + Urgency (right) -->
+      <Text profile="sfDetail_fieldId"      id="detailFieldId"       text=""                            position="-160px -63px"/>
+      <Text profile="sfDetail_urgencyLabel" id="detailUrgencyLabel"  text="$l10n_sf_detail_urgency_label" position="150px -63px"/>
+      <Text profile="sfDetail_urgencyValue" id="detailUrgency"       text="--"                          position="290px -63px"/>
+
+      <!-- ─── SOIL NUTRIENTS - background + rows at absolute dialog Y ─── -->
+      <Bitmap profile="sfDetail_sectionBg5"     position="0px -95px"/>
+      <Text   profile="sfDetail_sectionHeader"  text="$l10n_sf_detail_section_nutrients" position="0px -100px"/>
+
+      <Text profile="sfDetail_label"  text="$l10n_sf_detail_n_label"  position="-240px -128px"/>
+      <Text profile="sfDetail_value"  id="detailN"       text="--"    position="-80px -128px"/>
+      <Text profile="sfDetail_status" id="detailNStatus" text=""       position="90px -128px"/>
+
+      <Text profile="sfDetail_label"  text="$l10n_sf_detail_p_label"  position="-240px -153px"/>
+      <Text profile="sfDetail_value"  id="detailP"       text="--"    position="-80px -153px"/>
+      <Text profile="sfDetail_status" id="detailPStatus" text=""       position="90px -153px"/>
+
+      <Text profile="sfDetail_label"  text="$l10n_sf_detail_k_label"  position="-240px -178px"/>
+      <Text profile="sfDetail_value"  id="detailK"       text="--"    position="-80px -178px"/>
+      <Text profile="sfDetail_status" id="detailKStatus" text=""       position="90px -178px"/>
+
+      <Text profile="sfDetail_label"  text="$l10n_sf_detail_ph_label" position="-240px -203px"/>
+      <Text profile="sfDetail_value"  id="detailPH"      text="--"    position="-80px -203px"/>
+      <Text profile="sfDetail_status" id="detailPHStatus" text=""      position="90px -203px"/>
+
+      <Text profile="sfDetail_label"  text="$l10n_sf_detail_om_label" position="-240px -228px"/>
+      <Text profile="sfDetail_value"  id="detailOM"      text="--"    position="-80px -228px"/>
+      <Text profile="sfDetail_status" id="detailOMStatus" text=""      position="90px -228px"/>
+
+      <!-- ─── CROP PRESSURE ─── -->
+      <Bitmap profile="sfDetail_sectionBg3alt"  position="0px -270px"/>
+      <Text   profile="sfDetail_sectionHeader"  text="$l10n_sf_detail_section_pressure" position="0px -275px"/>
+
+      <Text profile="sfDetail_label"  text="$l10n_sf_detail_weed_label"    position="-240px -303px"/>
+      <Text profile="sfDetail_value"  id="detailWeed"          text="--"  position="-80px -303px"/>
+      <Text profile="sfDetail_status" id="detailWeedStatus"    text=""    position="90px -303px"/>
+
+      <Text profile="sfDetail_label"  text="$l10n_sf_detail_pest_label"    position="-240px -328px"/>
+      <Text profile="sfDetail_value"  id="detailPest"          text="--"  position="-80px -328px"/>
+      <Text profile="sfDetail_status" id="detailPestStatus"    text=""    position="90px -328px"/>
+
+      <Text profile="sfDetail_label"  text="$l10n_sf_detail_disease_label" position="-240px -353px"/>
+      <Text profile="sfDetail_value"  id="detailDisease"       text="--"  position="-80px -353px"/>
+      <Text profile="sfDetail_status" id="detailDiseaseStatus" text=""    position="90px -353px"/>
+
+      <!-- ─── HISTORY ─── -->
+      <Bitmap profile="sfDetail_sectionBg3history" position="0px -394px"/>
+      <Text   profile="sfDetail_sectionHeader"     text="$l10n_sf_detail_section_history" position="0px -399px"/>
+
+      <Text profile="sfDetail_label"     text="$l10n_sf_detail_last_crop_label" position="-240px -427px"/>
+      <Text profile="sfDetail_valueWide" id="detailLastCrop"   text="--"         position="80px -427px"/>
+
+      <Text profile="sfDetail_label"     text="$l10n_sf_detail_rotation_label"  position="-240px -452px"/>
+      <Text profile="sfDetail_valueWide" id="detailRotation"   text="--"         position="80px -452px"/>
+
+      <Text profile="sfDetail_label"  text="$l10n_sf_detail_yield_eff_label" position="-240px -477px"/>
+      <Text profile="sfDetail_value"  id="detailYieldEff"       text="--"     position="-80px -477px"/>
+      <Text profile="sfDetail_status" id="detailYieldEffStatus" text=""       position="90px -477px"/>
+
+      <!-- ─── ROTATION FORESIGHT (read-only pre-plant preview) ─── -->
+      <Bitmap profile="sfDetail_sectionBg3rotation" position="0px -515px"/>
+      <Text   profile="sfDetail_sectionHeader"  text="$l10n_sf_rf_section"          position="0px -520px"/>
+      <Text   profile="sfDetail_note" id="detailRfIntro" text="$l10n_sf_rf_intro"   position="0px -543px"/>
+
+      <Text profile="sfDetail_label"  id="detailRfCrop1"   text=""  position="-240px -570px"/>
+      <Text profile="sfDetail_value"  id="detailRfStatus1" text=""  position="-80px -570px"/>
+      <Text profile="sfDetail_status" id="detailRfEffect1" text=""  position="90px -570px"/>
+
+      <Text profile="sfDetail_label"  id="detailRfCrop2"   text=""  position="-240px -595px"/>
+      <Text profile="sfDetail_value"  id="detailRfStatus2" text=""  position="-80px -595px"/>
+      <Text profile="sfDetail_status" id="detailRfEffect2" text=""  position="90px -595px"/>
+
+      <Text profile="sfDetail_label"  id="detailRfCrop3"   text=""  position="-240px -620px"/>
+      <Text profile="sfDetail_value"  id="detailRfStatus3" text=""  position="-80px -620px"/>
+      <Text profile="sfDetail_status" id="detailRfEffect3" text=""  position="90px -620px"/>
+
+      <Text profile="sfDetail_note" id="detailRfHint" text="$l10n_sf_rf_hint"
+            position="0px -578px" size="640px 40px" wrapText="true" autoFitHeight="true" visible="false"/>
+
+      <!-- No data fallback -->
+      <Text profile="sfDetail_noData" id="detailNoData"
+            text="$l10n_sf_detail_no_field"
+            position="0px -280px" size="680px 80px"
+            wrapText="true" autoFitHeight="true" visible="false"/>
+
+    </GuiElement>
+
+    <BoxLayout profile="fs25_dialogButtonBox">
+      <Button profile="buttonBack" id="detailCloseBtn"
+              text="$l10n_sf_detail_close" onClick="onClickClose"/>
+    </BoxLayout>
+  </GuiElement>
+
+  <GUIProfiles>
+
+    <Profile name="sfDetail_bg" extends="fs25_dialogBg">
+      <size value="760px 840px"/>
+    </Profile>
+
+    <!-- Section header: gold, bold, centered -->
+    <Profile name="sfDetail_sectionHeader" extends="fs25_textDefault" with="anchorTopCenter">
+      <size value="660px 22px"/>
+      <textSize value="14px"/>
+      <textBold value="true"/>
+      <textColor value="1 0.8 0.2 1"/>
+      <textAlignment value="center"/>
+    </Profile>
+
+    <!-- Row label - gray, left-aligned -->
+    <Profile name="sfDetail_label" extends="fs25_textDefault" with="anchorTopCenter">
+      <size value="180px 22px"/>
+      <textSize value="12px"/>
+      <textColor value="0.65 0.65 0.65 1"/>
+      <textAlignment value="left"/>
+    </Profile>
+
+    <!-- Row value - white, bold, left-aligned -->
+    <Profile name="sfDetail_value" extends="fs25_textDefault" with="anchorTopCenter">
+      <size value="110px 22px"/>
+      <textSize value="13px"/>
+      <textBold value="true"/>
+      <textColor value="1 1 1 1"/>
+      <textAlignment value="left"/>
+    </Profile>
+
+    <!-- Wide value for history rows -->
+    <Profile name="sfDetail_valueWide" extends="fs25_textDefault" with="anchorTopCenter">
+      <size value="400px 22px"/>
+      <textSize value="13px"/>
+      <textBold value="true"/>
+      <textColor value="1 1 1 1"/>
+      <textAlignment value="left"/>
+    </Profile>
+
+    <!-- Status text (color set by Lua) -->
+    <Profile name="sfDetail_status" extends="fs25_textDefault" with="anchorTopCenter">
+      <size value="190px 22px"/>
+      <textSize value="13px"/>
+      <textColor value="1 1 1 1"/>
+      <textAlignment value="left"/>
+    </Profile>
+
+    <!-- Section backgrounds -->
+    <Profile name="sfDetail_sectionBg5" extends="baseReference" with="anchorTopCenter">
+      <size value="700px 166px"/>
+      <imageColor value="0.08 0.08 0.12 0.9"/>
+    </Profile>
+    <Profile name="sfDetail_sectionBg3alt" extends="baseReference" with="anchorTopCenter">
+      <size value="700px 116px"/>
+      <imageColor value="0.06 0.10 0.14 0.9"/>
+    </Profile>
+    <Profile name="sfDetail_sectionBg3history" extends="baseReference" with="anchorTopCenter">
+      <size value="700px 116px"/>
+      <imageColor value="0.08 0.08 0.12 0.9"/>
+    </Profile>
+    <Profile name="sfDetail_sectionBg3rotation" extends="baseReference" with="anchorTopCenter">
+      <size value="700px 150px"/>
+      <imageColor value="0.06 0.10 0.14 0.9"/>
+    </Profile>
+
+    <!-- Small centered helper note (rotation foresight intro / hint) -->
+    <Profile name="sfDetail_note" extends="fs25_textDefault" with="anchorTopCenter">
+      <size value="660px 20px"/>
+      <textSize value="12px"/>
+      <textColor value="0.55 0.55 0.55 1"/>
+      <textAlignment value="center"/>
+    </Profile>
+
+    <!-- Field ID sub-title -->
+    <Profile name="sfDetail_fieldId" extends="fs25_textDefault" with="anchorTopCenter">
+      <size value="340px 24px"/>
+      <textSize value="18px"/>
+      <textBold value="true"/>
+      <textColor value="0.35 0.85 0.40 1.0"/>
+      <textAlignment value="left"/>
+    </Profile>
+
+    <Profile name="sfDetail_urgencyLabel" extends="fs25_textDefault" with="anchorTopCenter">
+      <size value="160px 24px"/>
+      <textSize value="13px"/>
+      <textColor value="0.65 0.65 0.65 1"/>
+      <textAlignment value="right"/>
+    </Profile>
+    <Profile name="sfDetail_urgencyValue" extends="fs25_textDefault" with="anchorTopCenter">
+      <size value="120px 24px"/>
+      <textSize value="13px"/>
+      <textBold value="true"/>
+      <textColor value="1 1 1 1"/>
+      <textAlignment value="right"/>
+    </Profile>
+
+    <!-- No data hint -->
+    <Profile name="sfDetail_noData" extends="fs25_textDefault" with="anchorTopCenter">
+      <textSize value="14px"/>
+      <textColor value="0.65 0.65 0.65 1"/>
+      <textAlignment value="center"/>
+    </Profile>
+
+  </GUIProfiles>
+</GUI>
